@@ -58,7 +58,7 @@ silently skipping it.
 - [X] T008 In `E:\Code\P2P\HyperMD\src\nodes.js` add `AUDIO_NODE = 'AudioNode'`, `VIDEO_NODE = 'VideoNode'`, `IMAGE_NODE = 'ImageNode'`; add `audio`, `video`, `image`, `img` to `DIRECTIVE_MAP`; remove the duplicated leaf-directive block already in that map; export the three constants from `E:\Code\P2P\HyperMD\src\index.js`
 - [X] T009 In `E:\Code\P2P\HyperMD\src\transformer.js`: handle media leaf directives by reading `src` from the **raw** `node.attributes` as a string (never through `parseAttributes`' number coercion), caption from `extractTextContent`, `error: 'missing-src'` when absent, `origin: 'directive'`; add `case 'image'` producing an `ImageNode` with `origin: 'markdown-image'`; make `transformParagraph` split a paragraph at each direct image child; flatten nested arrays in both `transform()` and `transformChildren()`
 - [X] T010 Re-run T006's test until it passes, then run the full HyperBBS `npm test` to confirm existing suites (notably `test/brittle/sandbox/resolver.js`) are unaffected
-- [ ] T011 Commit the HyperMD changes on HyperMD's `001-hypersite-media` branch
+- [X] T011 Commit the HyperMD changes on HyperMD's `001-hypersite-media` branch
 
 ### Address classification
 
@@ -147,40 +147,40 @@ seek, change volume.
 
 ### Tests and implementation — boxes
 
-- [ ] T048 [P] [US2] Write failing test `test/brittle/media/media-box-widget.js` with `createTestRenderer`, checking `contracts/media-ui.md` §2: video and image show caption, type and `[ Download ]`; `tone.ogg` and `not-audio.mp3` as audio show `Can't be played here` and `[ Download ]`; `swarmfs://…` and `hyper://…` show `Not available yet` without error styling; `ftp://…` shows `Unsupported address type: ftp`; a missing `src` shows `this media element has no address`; a web address shows the **full address** and `[ Open in web browser ]`; an element failing to load leaves its siblings intact; a page with every case shows every caption (SC-006) and throws nothing (SC-007)
-- [ ] T049 [US2] Confirm T048's test fails
-- [ ] T050 [US2] Implement every box state in `src/custom-renderables/media-box.js` per `contracts/media-ui.md`; boxes never call `reconciler.emit`
-- [ ] T051 [US2] Confirm T048's test passes
+- [X] T048 [P] [US2] Write failing test `test/brittle/media/media-box-widget.js` with `createTestRenderer`, checking `contracts/media-ui.md` §2: video and image show caption, type and `[ Download ]`; `tone.ogg` and `not-audio.mp3` as audio show `Can't be played here` and `[ Download ]`; `swarmfs://…` and `hyper://…` show `Not available yet` without error styling; `ftp://…` shows `Unsupported address type: ftp`; a missing `src` shows `this media element has no address`; a web address shows the **full address** and `[ Open in web browser ]`; an element failing to load leaves its siblings intact; a page with every case shows every caption (SC-006) and throws nothing (SC-007)
+- [X] T049 [US2] Confirm T048's test fails
+- [X] T050 [US2] Implement every box state in `src/custom-renderables/media-box.js` per `contracts/media-ui.md`; boxes never call `reconciler.emit`
+- [X] T051 [US2] Confirm T048's test passes
 
 ### Tests and implementation — opening a web browser
 
-- [ ] T052 [P] [US2] Write failing test `test/brittle/media/open-browser.js` for `openInBrowser(url, { spawn, platform })`: refuses anything not `http:` or `https:` (including `javascript:`, `file:`, `hyper:`); on `win32` spawns `rundll32` with `['url.dll,FileProtocolHandler', url]`, on `darwin` `open`, otherwise `xdg-open`; always `shell: false`; an address containing `&` arrives as one unchanged argument; a spawn error or missing launcher returns `{ ok: false, reason: 'no-browser' }`
-- [ ] T053 [US2] Confirm T052's test fails
-- [ ] T054 [US2] Implement `src/media/open-browser.js` using only `node:child_process` (injectable `spawn`, detached, stdio ignored, never a shell)
-- [ ] T055 [US2] Confirm T052's test passes
-- [ ] T056 [P] [US2] Extend `test/brittle/media/media-box-widget.js`: pressing `[ Open in web browser ]` calls the injected launcher exactly once with the exact full address, and never before the press; a failing launcher shows `Couldn't open a web browser — copy the address above.` while the address stays visible
-- [ ] T057 [US2] Confirm T056's new cases fail
-- [ ] T058 [US2] Wire the web box's button to `openInBrowser` in `src/custom-renderables/media-box.js`, with the launcher injectable through the mount context
-- [ ] T059 [US2] Confirm T056's cases pass
+- [X] T052 [P] [US2] Write failing test `test/brittle/media/open-browser.js` for `openInBrowser(url, { spawn, platform })`: refuses anything not `http:` or `https:` (including `javascript:`, `file:`, `hyper:`); on `win32` spawns `rundll32` with `['url.dll,FileProtocolHandler', url]`, on `darwin` `open`, otherwise `xdg-open`; always `shell: false`; an address containing `&` arrives as one unchanged argument; a spawn error or missing launcher returns `{ ok: false, reason: 'no-browser' }`
+- [X] T053 [US2] Confirm T052's test fails
+- [X] T054 [US2] Implement `src/media/open-browser.js` using only `node:child_process` (injectable `spawn`, detached, stdio ignored, never a shell)
+- [X] T055 [US2] Confirm T052's test passes
+- [X] T056 [P] [US2] Extend `test/brittle/media/media-box-widget.js`: pressing `[ Open in web browser ]` calls the injected launcher exactly once with the exact full address, and never before the press; a failing launcher shows `Couldn't open a web browser — copy the address above.` while the address stays visible
+- [X] T057 [US2] Confirm T056's new cases fail
+- [X] T058 [US2] Wire the web box's button to `openInBrowser` in `src/custom-renderables/media-box.js`, with the launcher injectable through the mount context
+- [X] T059 [US2] Confirm T056's cases pass
 
 ### Tests and implementation — no web requests, address bar
 
-- [ ] T060 [P] [US2] Write failing test `test/brittle/media/no-web-requests.js` using `guardNetwork` from T030: rendering a page full of web addresses (media and plain links) records zero network calls and zero launcher calls; pressing Open records exactly one launcher call and zero network calls; `shell.navigate('https://example.com/a.mp3')` shows the web box instead of a file error, with zero network calls (SC-009)
-- [ ] T061 [US2] Confirm T060's test fails (today `navigate()` treats the address as a file path)
-- [ ] T062 [US2] In `src/shell.js`, make `navigate()` classify the address first: `hyper://` keeps loading the site, local paths keep loading files, and web, `swarmfs`, `p2p-later` and `unsupported` addresses mount the matching box in the page area
-- [ ] T063 [US2] Confirm T060's test passes
+- [X] T060 [P] [US2] Write failing test `test/brittle/media/no-web-requests.js` using `guardNetwork` from T030: rendering a page full of web addresses (media and plain links) records zero network calls and zero launcher calls; pressing Open records exactly one launcher call and zero network calls; `shell.navigate('https://example.com/a.mp3')` shows the web box instead of a file error, with zero network calls (SC-009)
+- [X] T061 [US2] Confirm T060's test fails (today `navigate()` treats the address as a file path)
+- [X] T062 [US2] In `src/shell.js`, make `navigate()` classify the address first: `hyper://` keeps loading the site, local paths keep loading files, and web, `swarmfs`, `p2p-later` and `unsupported` addresses mount the matching box in the page area
+- [X] T063 [US2] Confirm T060's test passes
 
 ### Tests and implementation — images nested in text
 
-- [ ] T064 [P] [US2] Write failing test `test/brittle/media/inline-image.js`: flattening a paragraph whose link contains an `ImageNode` produces a text chunk reading `[image: caption]`
-- [ ] T065 [US2] Confirm T064's test fails
-- [ ] T066 [US2] Add an `IMAGE_NODE` case to `flattenInline` in `src/inline-text.js`
-- [ ] T067 [US2] Confirm T064's test passes
+- [X] T064 [P] [US2] Write failing test `test/brittle/media/inline-image.js`: flattening a paragraph whose link contains an `ImageNode` produces a text chunk reading `[image: caption]`
+- [X] T065 [US2] Confirm T064's test fails
+- [X] T066 [US2] Add an `IMAGE_NODE` case to `flattenInline` in `src/inline-text.js`
+- [X] T067 [US2] Confirm T064's test passes
 
 ### Verification — terminal hyperlinks (research R5)
 
-- [ ] T068 [US2] Write `test/brittle/media/hyperlinks.js`: mount a paragraph containing `[site](https://example.com)` with `createTestRenderer` and inspect `captureSpans()` for a span carrying the link address. If the span capture exposes it, keep the test as a regression guard
-- [ ] T069 [US2] Record T068's outcome under R5 in `specs/001-hypersite-media/research.md`. If links are **not** emitted, note clickable plain links as separate follow-up work in the spec's Out of Scope — do **not** add click handling in this feature
+- [X] T068 [US2] Write `test/brittle/media/hyperlinks.js`: mount a paragraph containing `[site](https://example.com)` with `createTestRenderer` and inspect `captureSpans()` for a span carrying the link address. If the span capture exposes it, keep the test as a regression guard
+- [X] T069 [US2] Record T068's outcome under R5 in `specs/001-hypersite-media/research.md`. If links are **not** emitted, note clickable plain links as separate follow-up work in the spec's Out of Scope — do **not** add click handling in this feature
 
 **Checkpoint**: nothing vanishes, nothing breaks, and HyperBBS never contacts a web server.
 

@@ -122,6 +122,20 @@ evidence, not proof, that link text is emitted as a hyperlink at runtime. A task
 test renderer's span capture. If it does not hold, clickable links become a separate feature rather
 than being quietly squeezed into this one.
 
+**Verified (T068, 2026-09-13)**: link text **is** drawn carrying its address.
+`test/brittle/media/hyperlinks.js` mounts `Read [the site](https://example.com/about) for more.`
+and finds a link id on every cell of "the site" that resolves (`linkGetUrl`) to exactly
+`https://example.com/about`, while the text around it carries none.
+
+- `captureSpans()` **can't** show this: it masks each cell's attributes to the low 8 style bits, and
+  OpenTUI keeps the link id above them. The test reads the raw cell attributes from
+  `renderer.currentRenderBuffer` instead. The first attempt through `captureSpans()` wrongly looked
+  like "no links".
+- What stays unobservable headlessly: whether a given terminal shows the link as clickable. OpenTUI
+  detects the terminal's `hyperlinks` capability natively and writes the hyperlink sequence only
+  where it's supported. That is the terminal's side, as decided above.
+- No follow-up needed: plain links are not moved to Out of Scope.
+
 **Alternatives rejected**: Hit-testing mouse clicks against text runs to find which link was clicked —
 real, separate work (it would also cover `hyper://` navigation) and not needed for this feature's
 guarantees.

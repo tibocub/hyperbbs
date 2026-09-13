@@ -76,6 +76,10 @@ export function createAudioEngine({
   let playbackUnavailable = false
   let current = null          // the one player allowed to be playing
   let groupCounter = 0
+  // Once disposed, nothing may create or touch a native engine again: a load
+  // still decoding would use a freed decoder, and a new engine would never be
+  // disposed (the process then crashes on exit).
+  let disposed = false
 
   // Audio is an EventEmitter; an 'error' event with no listener would throw.
   // Failures are reported through return values instead (loadSound -> null...).
@@ -85,6 +89,7 @@ export function createAudioEngine({
   }
 
   function getDecoder() {
+    if (disposed) return null
     if (!decoder) {
       decoder = quiet(createAudio({ autoStart: false, sampleRate: SAMPLE_RATE, playbackChannels: CHANNELS }))
       decoder.startMixer()
@@ -94,6 +99,7 @@ export function createAudioEngine({
 
   /** The speaker engine, or null when there is no usable audio output. */
   function getPlayback() {
+    if (disposed) return null
     if (playback || playbackUnavailable) return playback
     try {
       playback = quiet(createAudio({ autoStart: true, sampleRate: SAMPLE_RATE, playbackChannels: CHANNELS }))
@@ -134,6 +140,7 @@ export function createAudioEngine({
    * @returns {Promise<{ playable: boolean, noOutput: boolean }>}
    */
   async function probe(bytes) {
+    if (disposed) return { playable: false, noOutput: true }
     const noOutput = getPlayback() === null
     if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) return { playable: false, noOutput }
     try {
@@ -154,6 +161,7 @@ export function createAudioEngine({
    * @param {Uint8Array} bytes
    */
   async function load(bytes) {
+    if (disposed) return null
     if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) return null
 
     let engine
@@ -189,11 +197,17 @@ export function createAudioEngine({
         // The engine's own "sound finished" signal — never silence, which would
         // cut a song short at its first quiet passage.
         if (engine.getStats().voicesActive === 0) break
-        if (step % STEPS_PER_YIELD === 0) await yieldToOtherWork()
+        if (step % STEPS_PER_YIELD === 0) {
+          await yieldToOtherWork()
+          if (disposed) return null
+        }
       }
     } finally {
-      stopQuietly(engine, voice)
-      unloadQuietly(engine, sound)
+      // After dispose the decoder is already freed along with its sounds.
+      if (!disposed) {
+        stopQuietly(engine, voice)
+        unloadQuietly(engine, sound)
+      }
     }
 
     if (reduced) {
@@ -354,10 +368,12 @@ export function createAudioEngine({
   }
 
   function dispose() {
+    if (disposed) return
     if (current) {
       try { current.dispose() } catch {}
       current = null
     }
+    disposed = true
     try { decoder?.dispose() } catch {}
     try { playback?.dispose() } catch {}
     decoder = null

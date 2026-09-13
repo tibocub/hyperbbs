@@ -5,16 +5,20 @@
  * ImageNode) so they are always visible — the reconciler would otherwise skip
  * node types it has no mapping for, and media would silently vanish.
  *
- * Playable local audio goes to the audio player. Everything else currently
- * shows its caption and address; the full set of box states (download, not
- * available yet, unsupported, web, missing) is added by US2 — see
- * specs/001-hypersite-media/contracts/media-ui.md.
+ * Playable local audio goes to the audio player. Everything else gets one of
+ * the boxes in specs/001-hypersite-media/contracts/media-ui.md §2:
+ *
+ *   download        local video, images (and audio when no engine is available)
+ *   not available   swarmfs:// and other P2P addresses — calm, not an error
+ *   web             http(s):// — full address and [ Open in web browser ]
+ *   unsupported     any other scheme, named
+ *   missing         no address at all
  *
  * SCRIPT BOUNDARY (FR-021): media widgets never call reconciler.emit(). Page
- * scripts must not learn what a viewer plays, pauses or downloads.
+ * scripts must not learn what a viewer plays, pauses, opens or downloads.
  */
 
-import { BoxRenderable, TextRenderable, createTextAttributes } from '@opentui/core'
+import { BoxRenderable, TextRenderable } from '@opentui/core'
 import { NodeTypes } from 'hypermd'
 import { classifyAddress } from '../media/address.js'
 import { mountAudioPlayer } from './audio-player.js'
@@ -23,6 +27,33 @@ const KIND_NAMES = {
   [NodeTypes.AUDIO_NODE]: 'Audio',
   [NodeTypes.VIDEO_NODE]: 'Video',
   [NodeTypes.IMAGE_NODE]: 'Image',
+}
+
+const KIND_TYPES = {
+  [NodeTypes.AUDIO_NODE]: 'audio',
+  [NodeTypes.VIDEO_NODE]: 'video',
+  [NodeTypes.IMAGE_NODE]: 'image',
+}
+
+// Only for showing a file type. Never decides playability (FR-012).
+const EXTENSION_TYPES = {
+  mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/opus',
+  m4a: 'audio/mp4', aac: 'audio/aac',
+  mp4: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', mov: 'video/quicktime', avi: 'video/x-msvideo',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+}
+
+const CALM = '#94a3b8'
+const NOTICE = '#fbbf24'
+const BUTTON = '#e5e7eb'
+
+/** The declared type, else one guessed from the file name, else the kind. */
+function displayType(node) {
+  if (typeof node.props.type === 'string' && node.props.type) return node.props.type
+  const src = typeof node.props.src === 'string' ? node.props.src : ''
+  const name = src.split(/[?#]/)[0]
+  const extension = /\.([a-zA-Z0-9]+)$/.exec(name)?.[1]?.toLowerCase()
+  return EXTENSION_TYPES[extension] ?? KIND_TYPES[node.type] ?? 'file'
 }
 
 /**
@@ -43,6 +74,20 @@ async function loadAudio(media, src) {
   return player ? { player } : { unplayable: true }
 }
 
+/** A one-line row: text on the left, an optional button on the right. */
+function row(ctx, { text, fg, button }) {
+  const line = new BoxRenderable(ctx, { flexDirection: 'row', width: '100%', height: 1, gap: 2 })
+  line.add(new TextRenderable(ctx, {
+    content: text, fg, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, wrapMode: 'none',
+  }))
+  let buttonText = null
+  if (button) {
+    buttonText = new TextRenderable(ctx, { content: button, fg: BUTTON, flexShrink: 0 })
+    line.add(buttonText)
+  }
+  return { line, buttonText }
+}
+
 /**
  * @param {import('@opentui/core').RenderContext} ctx
  * @param {object} node - an AudioNode, VideoNode or ImageNode
@@ -53,11 +98,12 @@ export function mountMedia(ctx, node, reconciler) {
   const { props } = node
   const media = reconciler?.media ?? null
   const address = classifyAddress(props.src)
+  const onDownload = media?.onDownload ? () => media.onDownload(node) : undefined
 
   if (node.type === NodeTypes.AUDIO_NODE && media?.engine && media?.load && address.class === 'local') {
     return mountAudioPlayer(ctx, node, {
       loadPlayer: () => loadAudio(media, props.src),
-      onDownload: media.onDownload ? () => media.onDownload(node) : undefined,
+      onDownload,
     })
   }
 
@@ -67,22 +113,83 @@ export function mountMedia(ctx, node, reconciler) {
     id: node.id ?? undefined,
     border: true,
     borderStyle: 'rounded',
+    title: address.class === 'missing' ? undefined : caption,
     flexDirection: 'column',
     width: props.width ?? '100%',
-    height: 4,
+    height: 3,
+    focusable: true,
   })
 
-  box.add(new TextRenderable(ctx, {
-    content: caption,
-    attributes: createTextAttributes({ bold: true }),
-  }))
+  let primaryAction = null
+  let disposed = false
 
-  box.add(new TextRenderable(ctx, {
-    content: address.class === 'missing' ? '(no address)' : address.display,
-  }))
+  switch (address.class) {
+    case 'missing': {
+      box.add(row(ctx, { text: `${caption} — this media element has no address`, fg: CALM }).line)
+      break
+    }
+    case 'swarmfs':
+    case 'p2p-later': {
+      box.add(row(ctx, { text: `${address.display}   Not available yet`, fg: CALM }).line)
+      break
+    }
+    case 'unsupported': {
+      box.add(row(ctx, { text: `${address.display}   Unsupported address type: ${address.scheme}`, fg: NOTICE }).line)
+      break
+    }
+    case 'web': {
+      box.height = 4
+      box.add(row(ctx, { text: address.display }).line)
+      const { line, buttonText } = row(ctx, { text: '', button: '[ Open in web browser ]' })
+      box.add(line)
+      const failure = new TextRenderable(ctx, { content: '', fg: NOTICE, visible: false })
+      box.add(failure)
 
-  // Nothing is held yet. Players and downloads replace this with real cleanup.
-  box.disposeMedia = () => {}
+      // Nothing is opened until the viewer presses. The launcher comes from the
+      // app (src/media/open-browser.js in the shell), so tests never open a browser.
+      const launch = media?.openInBrowser
+      if (launch) {
+        let opening = false
+        primaryAction = async () => {
+          if (opening) return
+          opening = true
+          try {
+            const result = await launch(address.address)
+            if (!result?.ok && !disposed) {
+              failure.content = 'Couldn\'t open a web browser — copy the address above.'
+              failure.visible = true
+              box.height = 5
+            }
+          } catch {
+            if (!disposed) {
+              failure.content = 'Couldn\'t open a web browser — copy the address above.'
+              failure.visible = true
+              box.height = 5
+            }
+          } finally {
+            opening = false
+          }
+        }
+        buttonText.onMouseDown = () => primaryAction()
+      }
+      break
+    }
+    default: {
+      const { line, buttonText } = row(ctx, { text: displayType(node), button: '[ Download ]' })
+      box.add(line)
+      if (onDownload) {
+        primaryAction = onDownload
+        buttonText.onMouseDown = () => onDownload()
+      }
+    }
+  }
+
+  box.onKeyDown = (key) => {
+    if (key?.name === 'return' || key?.name === 'space' || key?.sequence === ' ') primaryAction?.()
+  }
+
+  // Nothing is held yet. Downloads replace this with real cleanup.
+  box.disposeMedia = () => { disposed = true }
 
   return box
 }

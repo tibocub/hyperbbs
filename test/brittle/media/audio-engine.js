@@ -267,3 +267,27 @@ test('audio-engine: disposing a player stops it and releases its sound', async t
   t.is(engine.activeVoices(), 0, 'no sound after dispose')
   t.is(player.pcm, null, 'decoded sound released')
 })
+
+// ── After dispose (regression) ───────────────────────────────────────────────
+// Kept last: before the fix, a load still running when the engine was disposed
+// kept using the freed decoder, and later calls quietly created new native
+// engines that nothing disposed — the test process then crashed on exit (139).
+
+test('audio-engine: a disposed engine never creates or uses engines again', async t => {
+  let created = 0
+  const engine = createAudioEngine({
+    createAudio: (options) => { created++; return Audio.create(options) }
+  })
+
+  // A load that is still decoding when the page goes away.
+  const pending = engine.load(toneWav(3))
+  await new Promise(resolve => setImmediate(resolve))
+  engine.dispose()
+  const createdAtDispose = created
+
+  t.is(await pending, null, 'a load interrupted by dispose gives no player')
+  t.alike(await engine.probe(fixture('tone.wav')), { playable: false, noOutput: true }, 'probing after dispose plays nothing')
+  t.is(await engine.load(fixture('tone.wav')), null, 'loading after dispose gives no player')
+  t.is(created, createdAtDispose, 'no engine was created after dispose')
+  t.execution(() => engine.dispose(), 'disposing twice is harmless')
+})

@@ -39,7 +39,9 @@ import { createTuiPatcher } from './patcher.js'
 import { createKeyResolver } from './keybindings.js'
 import { readFileSync }   from 'node:fs'
 import { resolve, dirname } from 'node:path'
-import { parse, applyStyles, resolveExternals } from 'hypermd'
+import { parse, applyStyles, resolveExternals, NodeTypes } from 'hypermd'
+import { classifyAddress } from './media/address.js'
+import { openInBrowser } from './media/open-browser.js'
 import { resolveQueries } from './query-resolver.js'
 import { createQueryFetcher, createSandboxDbCallbacks } from './db.js'
 import { createFsLoader, createMediaLoader } from './loader.js'
@@ -49,6 +51,10 @@ const ADDR_HEIGHT       = 1
 const CONSOLE_WIDTH_PCT = 27   // % of total width when docked right
 const CONSOLE_HEIGHT    = 8    // rows when docked bottom
 const CONSOLE_MAX_LINES = 200
+
+// Only picks which box an address-bar media address gets; never decides playability.
+const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'flac', 'ogg', 'opus', 'm4a', 'aac'])
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'])
 
 /**
  * Stub query fetcher — returns empty results until Hypergraph is wired.
@@ -70,8 +76,9 @@ export class BrowserShell {
    *   :::query blocks and script db.* calls use real graph data instead of stubs
    * @param {object|null} [opts.store] - Corestore instance; required alongside
    *   graph for hyper:// navigation (connectAndLoad)
-   * @param {{ engine: object }|null} [opts.media] - audio engine from
-   *   src/media/audio-engine.js; without it, audio shows as a plain box
+   * @param {{ engine?: object, openInBrowser?: Function }|null} [opts.media] -
+   *   audio engine from src/media/audio-engine.js (without it, audio shows as a
+   *   download box) and the web browser launcher (default: src/media/open-browser.js)
    */
   constructor(renderer, opts = {}) {
     // Accept either (renderer, userBindings[]) for backward compat or (renderer, opts{})
@@ -239,12 +246,19 @@ export class BrowserShell {
    * @param {string} address - a hyper:// URL or a local file path
    */
   async navigate (address) {
+    // A site key comes first: parseHyperAddress also accepts a bare 64-char key.
     const ownerKeyHex = parseHyperAddress(address)
     if (ownerKeyHex) {
       await this.connectAndLoad(ownerKeyHex)
-    } else {
-      await this.loadFile(address)
+      return
     }
+    if (classifyAddress(address).class === 'local') {
+      await this.loadFile(address)
+      return
+    }
+    // Web, swarmfs, other P2P and unsupported addresses are never fetched:
+    // they get the same box a page would show for them (FR-022, SC-009).
+    this._showAddressBox(address)
   }
 
   async loadFile(filePath) {
@@ -269,6 +283,31 @@ export class BrowserShell {
     }
 
     this._mountDoc(doc)
+  }
+
+  /**
+   * Show a single media box for an address typed in the address bar (or
+   * navigated to by a script) that isn't a site or a local file.
+   *
+   * @param {string} address
+   */
+  _showAddressBox (address) {
+    this._setAddressText(address)
+    this._currentPath = null
+
+    const name = address.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? ''
+    const extension = /\.([a-zA-Z0-9]+)$/.exec(name)?.[1]?.toLowerCase()
+    const type = AUDIO_EXTENSIONS.has(extension) ? NodeTypes.AUDIO_NODE
+      : IMAGE_EXTENSIONS.has(extension) ? NodeTypes.IMAGE_NODE
+        : NodeTypes.VIDEO_NODE
+
+    const node = {
+      type,
+      id: null,
+      props: { src: address, label: name || address, title: null, type: null, origin: 'address-bar', error: null },
+      children: [],
+    }
+    this._mountDoc({ nodes: [node], styles: {}, scripts: [] })
   }
 
   destroy() {
@@ -452,10 +491,13 @@ export class BrowserShell {
     this._sandbox = null
 
     // Media files resolve relative to the page's own file. Pages loaded from
-    // the graph have no file path yet, so their audio shows as a plain box.
-    const media = this._media?.engine && this._currentPath
-      ? { engine: this._media.engine, load: createMediaLoader(this._currentPath) }
-      : null
+    // the graph have no file path yet, so their audio shows as a download box.
+    // The browser launcher is always available: web boxes work on every page.
+    const media = {
+      engine: this._media?.engine ?? null,
+      load: this._currentPath ? createMediaLoader(this._currentPath) : null,
+      openInBrowser: this._media?.openInBrowser ?? openInBrowser,
+    }
     this._reconciler = new Reconciler(this.renderer, { media })
     this._reconciler.mountDocument(doc.nodes, this._viewport)
     this._buildFocusList()

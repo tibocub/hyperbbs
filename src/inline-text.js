@@ -64,6 +64,12 @@ function flattenNode(node, inherited) {
       return flattenInline(node.children, next)
     }
 
+    case NodeTypes.IMAGE_NODE:
+      // An image nested in inline text (e.g. inside a link) stays inline —
+      // HyperMD only lifts images that sit directly in a paragraph. Show it as
+      // text so it never vanishes.
+      return [makeChunk(node.props?.label ? `[image: ${node.props.label}]` : '[image]', inherited)]
+
     case NodeTypes.LINK: {
       const linkChunks = flattenInline(node.children, { ...inherited, underline: true })
       // Attach the link URL to every chunk produced by this link's label,
