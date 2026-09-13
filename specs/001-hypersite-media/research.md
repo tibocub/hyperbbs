@@ -133,8 +133,8 @@ guarantees.
 **Decision**:
 - Decoded sound is stored as **16-bit** samples: about 192 KB per second, half the engine's float
   output. A 4-minute song takes about 46 MB.
-- **Decode cap: 10 minutes** (about 115 MB). Decoding yields to the interface between steps, so the page
-  stays responsive.
+- **Decode cap: 5 minutes** (about 58 MB of decoded sound). First planned as 10 minutes; lowered after
+  measuring (see below). Decoding yields to the interface between steps, so the page stays responsive.
 - **Longer files use reduced mode**: the original file plays directly, with play/stop, elapsed time and
   volume, but no total length and no seeking. The player says so.
 - Rebuilt clips replace the previous one in the playback engine, which unloads it.
@@ -148,8 +148,24 @@ predictable.
 - **Decoding in windows on demand** — lower memory, but audible gaps at window edges and much more
   complexity. A reasonable later improvement.
 
-**To verify during implementation**: peak memory while seeking in a near-cap file (decoded sound plus
-the rebuilt clip plus the engine's own copy).
+**Verified (T047, 2026-09-13)**: a sine-wave WAV (48 kHz stereo 16-bit) built in memory, loaded
+through `src/media/audio-engine.js`, played at volume 0 and sought five times, sampling
+`process.memoryUsage()` every 10 ms. Audio device present.
+
+| File | Cap | WAV bytes | Load time | Peak `rss` | Peak `arrayBuffers` |
+|------|-----|-----------|-----------|------------|---------------------|
+| 9.5 min (570 s) | 10 min | 104 MB | 1.2–2.2 s | **658 MB** (624 MB on a re-run) | 418 MB |
+| 4.75 min (285 s) | 5 min | 52 MB | 0.44 s | **342 MB** | 219 MB |
+
+- The 10-minute cap is over the ~400 MB budget, so the default is now **5 minutes**.
+- Peak `arrayBuffers` during loading is about **4× the file's size**: the file itself, the decoded
+  16-bit sound, and transient decode buffers. Most of that is released once loading ends.
+- After disposing the player and engine and running garbage collection, one file-sized buffer was
+  still counted. That was the measuring script's own `Int16Array` view of the WAV, not the engine: a
+  disposed player drops both its decoded sound and its source bytes (`dispose()` in
+  `src/media/audio-engine.js`), and a normal-mode player never keeps the source bytes at all.
+- Possible later improvement: decode without holding the whole file and the whole decoded sound at the
+  same time (see "Decoding in windows on demand" above).
 
 ---
 

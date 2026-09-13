@@ -138,7 +138,7 @@ any playing player ── another player starts ──▶ paused
 - **Position** = `startOffsetFrames` + frames the playback engine has mixed since this playback
   started. Valid because only one sound plays at a time.
 - **Stopping a sound that already ended** is not an error (engine code −4 is ignored).
-- **Decode cap**: 10 minutes. Longer files use reduced mode (R6).
+- **Decode cap**: 5 minutes (lowered from 10 after measuring peak memory, R6). Longer files use reduced mode (R6).
 
 ---
 

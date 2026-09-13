@@ -69,10 +69,15 @@ export class Reconciler extends EventEmitter {
   /**
    * @param {import('@opentui/core').RenderContext} ctx - typically the
    *   CliRenderer instance returned by createCliRenderer()
+   * @param {object} [options]
+   * @param {{ engine: object, load: (address: string) => Promise<object>, onDownload?: Function } | null} [options.media]
+   *   Services media widgets use to load and play files. Without it, media
+   *   elements still appear, but audio can't be played.
    */
-  constructor(ctx) {
+  constructor(ctx, { media = null } = {}) {
     super()
     this.ctx = ctx
+    this.media = media
     /** @type {Map<string, object>} id -> HyperDOM node, for getElementById */
     this.byId = new Map()
     /**

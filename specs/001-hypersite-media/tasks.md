@@ -105,35 +105,35 @@ seek, change volume.
 
 ### Tests and implementation — engine
 
-- [ ] T031 [P] [US1] Extend `test/brittle/media/audio-engine.js`: `load(bytes)` decodes through the silent decoder in 0.1 s steps (4,800 frames), **stopping when the decoder reports no active sound — never on silence**; `lengthFrames` is within 0.1 s of the truth for `tone.wav`, `tone.mp3`, `tone.flac`; `silent-middle.wav` measures about 2.0 s, **not** 0.5 s; decoded sound is kept as an `Int16Array`; decoding yields between steps; with an injected `decodeCapSeconds` smaller than the file, the player is `reduced: true` and keeps no decoded sound; `play()` / `pause()` / resume continue within 0.25 s of the paused point, with position = start offset + the playback engine's `framesMixed` delta; `seek(seconds)` lands within 0.25 s; `setVolume(v)` accepts 0.0–1.0; starting a second player pauses the first; reaching the end sets state `ended`. Playback cases use volume 0 and skip when no device exists
-- [ ] T032 [US1] Confirm T031's new cases fail
-- [ ] T033 [US1] Implement in `src/media/audio-engine.js`: decoding, a single current player, pause/resume/seek by rebuilding a WAV clip from the `Int16Array` at the wanted offset and loading it into the playback engine (unloading the previous clip), volume, end detection, the 10-minute default decode cap, and reduced mode that plays the original bytes directly with play/stop, elapsed time and volume only
-- [ ] T034 [US1] Confirm T031's cases pass
+- [X] T031 [P] [US1] Extend `test/brittle/media/audio-engine.js`: `load(bytes)` decodes through the silent decoder in 0.1 s steps (4,800 frames), **stopping when the decoder reports no active sound — never on silence**; `lengthFrames` is within 0.1 s of the truth for `tone.wav`, `tone.mp3`, `tone.flac`; `silent-middle.wav` measures about 2.0 s, **not** 0.5 s; decoded sound is kept as an `Int16Array`; decoding yields between steps; with an injected `decodeCapSeconds` smaller than the file, the player is `reduced: true` and keeps no decoded sound; `play()` / `pause()` / resume continue within 0.25 s of the paused point, with position = start offset + the playback engine's `framesMixed` delta; `seek(seconds)` lands within 0.25 s; `setVolume(v)` accepts 0.0–1.0; starting a second player pauses the first; reaching the end sets state `ended`. Playback cases use volume 0 and skip when no device exists
+- [X] T032 [US1] Confirm T031's new cases fail
+- [X] T033 [US1] Implement in `src/media/audio-engine.js`: decoding, a single current player, pause/resume/seek by rebuilding a WAV clip from the `Int16Array` at the wanted offset and loading it into the playback engine (unloading the previous clip), volume, end detection, the 10-minute default decode cap, and reduced mode that plays the original bytes directly with play/stop, elapsed time and volume only
+- [X] T034 [US1] Confirm T031's cases pass
 
 ### Tests and implementation — player widget
 
-- [ ] T035 [P] [US1] Write failing test `test/brittle/media/audio-player-widget.js` with `createTestRenderer` and a mock engine giving deterministic positions, checking the wording in `contracts/media-ui.md` §1: `Loading…` with inactive controls; then `>`, `O` at the start and `0:00 / 0:30`; Space shows `||`; the `O` moves and the time redraws at least once per second; ← / → seek 5 s; ↓ / ↑ change volume by 10% and redraw the volume bar; clicking a point on the bar seeks there proportionally; clicking `▮` opens the vertical volume bar; at the end, `>` back at the start; reduced mode shows `long file — seeking unavailable` and no total length; no output shows `No audio output available` and `[ Download ]`; **nothing plays before the viewer acts**; the widget never calls `reconciler.emit`
-- [ ] T036 [US1] Confirm T035's test fails
-- [ ] T037 [US1] Implement `src/custom-renderables/audio-player.js`: a focusable box, per-frame redraw via `live` + `renderBefore` (the marquee's pattern), keyboard and mouse controls, the volume dropdown, and `disposeMedia()`; make `mountMedia` hand local audio that `probe()` reports playable to it
-- [ ] T038 [US1] Confirm T035's test passes
+- [X] T035 [P] [US1] Write failing test `test/brittle/media/audio-player-widget.js` with `createTestRenderer` and a mock engine giving deterministic positions, checking the wording in `contracts/media-ui.md` §1: `Loading…` with inactive controls; then `>`, `O` at the start and `0:00 / 0:30`; Space shows `||`; the `O` moves and the time redraws at least once per second; ← / → seek 5 s; ↓ / ↑ change volume by 10% and redraw the volume bar; clicking a point on the bar seeks there proportionally; clicking `▮` opens the vertical volume bar; at the end, `>` back at the start; reduced mode shows `long file — seeking unavailable` and no total length; no output shows `No audio output available` and `[ Download ]`; **nothing plays before the viewer acts**; the widget never calls `reconciler.emit`
+- [X] T036 [US1] Confirm T035's test fails
+- [X] T037 [US1] Implement `src/custom-renderables/audio-player.js`: a focusable box, per-frame redraw via `live` + `renderBefore` (the marquee's pattern), keyboard and mouse controls, the volume dropdown, and `disposeMedia()`; make `mountMedia` hand local audio that `probe()` reports playable to it
+- [X] T038 [US1] Confirm T035's test passes
 
 ### Tests and implementation — stopping sound on page change
 
-- [ ] T039 [P] [US1] Write failing test `test/brittle/media/cleanup.js`: start a player (volume 0), then mount a different document through the shell's mounting path — the engine reports no active playback sound and the player's decoded audio is released; the same after `destroy()`
-- [ ] T040 [US1] Confirm T039's test fails (today nothing stops sound)
-- [ ] T041 [US1] In `src/shell.js`, call `this._reconciler?.dispose()` at the start of `_mountDoc()` and in `destroy()`; make the player's `disposeMedia()` stop its sound, unload clips and drop decoded audio
-- [ ] T042 [US1] Confirm T039's test passes
+- [X] T039 [P] [US1] Write failing test `test/brittle/media/cleanup.js`: start a player (volume 0), then mount a different document through the shell's mounting path — the engine reports no active playback sound and the player's decoded audio is released; the same after `destroy()`
+- [X] T040 [US1] Confirm T039's test fails (today nothing stops sound)
+- [X] T041 [US1] In `src/shell.js`, call `this._reconciler?.dispose()` at the start of `_mountDoc()` and in `destroy()`; make the player's `disposeMedia()` stop its sound, unload clips and drop decoded audio
+- [X] T042 [US1] Confirm T039's test passes
 
 ### Tests and implementation — page scripts can't see media
 
-- [ ] T043 [P] [US1] Write failing test `test/brittle/media/sandbox-boundary.js`: a page with `::audio[Song]{id=song src=…/tone.wav}` and a `:::script` that registers `hypersite.getElementById('song').on('press', …)` and calls `setText` on it; pressing play and Download never reaches the script, and the element's text is unchanged
-- [ ] T044 [US1] Run T043's test. If it **already passes**, prove it exercises the press path by temporarily making the player call `reconciler.emit('press', node)` and confirming the test then fails; revert, and record both results
-- [ ] T045 [US1] In `src/patcher.js` (where page-script `setText`/`setData` are actually applied — not `src/sandbox/host.js` as first assumed), ignore text and data updates aimed at `AudioNode`, `VideoNode` or `ImageNode` elements
-- [ ] T046 [US1] Confirm T043's test passes
+- [X] T043 [P] [US1] Write failing test `test/brittle/media/sandbox-boundary.js`: a page with `::audio[Song]{id=song src=…/tone.wav}` and a `:::script` that registers `hypersite.getElementById('song').on('press', …)` and calls `setText` on it; pressing play and Download never reaches the script, and the element's text is unchanged
+- [X] T044 [US1] Run T043's test. If it **already passes**, prove it exercises the press path by temporarily making the player call `reconciler.emit('press', node)` and confirming the test then fails; revert, and record both results
+- [X] T045 [US1] In `src/patcher.js` (where page-script `setText`/`setData` are actually applied — not `src/sandbox/host.js` as first assumed), ignore text and data updates aimed at `AudioNode`, `VideoNode` or `ImageNode` elements
+- [X] T046 [US1] Confirm T043's test passes
 
 ### Verification — memory (research R6)
 
-- [ ] T047 [US1] Measure peak memory while seeking a near-cap file: in the scratch folder (not committed), build a ~9.5-minute 48 kHz stereo WAV in memory, load it through `src/media/audio-engine.js` silently, seek five times, and record the peak of `process.memoryUsage().rss` and `arrayBuffers`. Write the numbers into `specs/001-hypersite-media/research.md` under R6. If the peak exceeds about 400 MB, lower the default cap, update R6 and `data-model.md`, and re-run T031
+- [X] T047 [US1] Measure peak memory while seeking a near-cap file: in the scratch folder (not committed), build a ~9.5-minute 48 kHz stereo WAV in memory, load it through `src/media/audio-engine.js` silently, seek five times, and record the peak of `process.memoryUsage().rss` and `arrayBuffers`. Write the numbers into `specs/001-hypersite-media/research.md` under R6. If the peak exceeds about 400 MB, lower the default cap, update R6 and `data-model.md`, and re-run T031
 
 **Checkpoint**: audio plays from a page; the MVP is usable.
 
@@ -272,6 +272,10 @@ mount) and play audio (US1).
 ## Notes
 
 - **Command for tests importing OpenTUI** (found in T003): plain `brittle-node` **crashes** as soon as OpenTUI native code runs (audio engine, test renderer). In a shell, use `NODE_OPTIONS=--experimental-ffi npx brittle-node <file>`. In `package.json` scripts, which npm runs through `cmd` on Windows where `NAME=value` prefixes do not work, use `node --experimental-ffi node_modules/brittle/brittle-node.js <files>`.
+- **Renderer tests must use `rendererTest`** (`test/brittle/media/helpers-renderer.js`). While OpenTUI's
+  test renderer exists, an error thrown out of a test is caught by OpenTUI's own process handlers and
+  brittle reports `0/0 pass`, exit 0. Found at T040, where the first two "confirm it fails" runs were
+  false greens. A "confirm it fails" step only counts if it shows `not ok` **and** a non-zero exit.
 - Commit after each logical group. HyperMD changes are committed in HyperMD; HyperBBS changes in
   HyperBBS.
 - If a test passes before its implementation exists, stop: the test is not exercising what it claims.

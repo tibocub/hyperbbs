@@ -116,7 +116,7 @@ element's text. Pressing play and Download never reaches the script, and the ele
 
 **Pins**: `test/brittle/media/audio-engine.js`
 
-- A file longer than the 10-minute decode cap enters reduced mode: playable, with no total length or
+- A file longer than the 5-minute decode cap enters reduced mode: playable, with no total length or
   seeking, and memory stays bounded.
 - With an engine that can't start, the player shows "No audio output available" and a Download
   button.

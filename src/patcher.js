@@ -13,6 +13,12 @@
  */
 
 import { TextRenderable } from '@opentui/core'
+import { NodeTypes } from 'hypermd'
+
+// Media elements are off-limits to page scripts (specs/001-hypersite-media,
+// FR-021). Without this guard, a script's setText() would rewrite the first
+// text inside a media widget, and other script props would be copied onto it.
+const MEDIA_TYPES = new Set([NodeTypes.AUDIO_NODE, NodeTypes.VIDEO_NODE, NodeTypes.IMAGE_NODE])
 
 export function createTuiPatcher(ctx) {
   return function onPatch(nodeId, props, getElementById) {
@@ -20,6 +26,13 @@ export function createTuiPatcher(ctx) {
     if (!node) {
       if (process.env.HYPERBBS_DEBUG) {
         console.warn(`[patcher] PATCH targeting unknown node id: "${nodeId}"`)
+      }
+      return
+    }
+
+    if (MEDIA_TYPES.has(node.type)) {
+      if (process.env.HYPERBBS_DEBUG) {
+        console.warn(`[patcher] ignored a page script's update to media element #${nodeId}`)
       }
       return
     }

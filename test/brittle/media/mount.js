@@ -7,7 +7,7 @@
  * Needs --experimental-ffi (OpenTUI). See the Notes in specs/001-hypersite-media/tasks.md.
  */
 
-import test from 'brittle'
+import { rendererTest as test } from './helpers-renderer.js'
 import { createTestRenderer } from '@opentui/core/testing'
 import { parse } from 'hypermd'
 import { Reconciler } from '../../../src/reconciler.js'

@@ -42,7 +42,7 @@ import { resolve, dirname } from 'node:path'
 import { parse, applyStyles, resolveExternals } from 'hypermd'
 import { resolveQueries } from './query-resolver.js'
 import { createQueryFetcher, createSandboxDbCallbacks } from './db.js'
-import { createFsLoader } from './loader.js'
+import { createFsLoader, createMediaLoader } from './loader.js'
 import { parseHyperAddress } from './network.js'
 
 const ADDR_HEIGHT       = 1
@@ -70,12 +70,15 @@ export class BrowserShell {
    *   :::query blocks and script db.* calls use real graph data instead of stubs
    * @param {object|null} [opts.store] - Corestore instance; required alongside
    *   graph for hyper:// navigation (connectAndLoad)
+   * @param {{ engine: object }|null} [opts.media] - audio engine from
+   *   src/media/audio-engine.js; without it, audio shows as a plain box
    */
   constructor(renderer, opts = {}) {
     // Accept either (renderer, userBindings[]) for backward compat or (renderer, opts{})
     const userBindings = Array.isArray(opts) ? opts : (opts.userBindings ?? [])
     this._graph = Array.isArray(opts) ? null : (opts.graph ?? null)
     this._store = Array.isArray(opts) ? null : (opts.store ?? null)
+    this._media = Array.isArray(opts) ? null : (opts.media ?? null)
 
     this.renderer    = renderer
     this._resolveKey = createKeyResolver(userBindings)
@@ -269,6 +272,9 @@ export class BrowserShell {
   }
 
   destroy() {
+    // Stops any playing sound and releases decoded audio (FR-014).
+    this._reconciler?.dispose()
+    this._reconciler = null
     this._sandbox?.destroy()
     this._unwireKeyboard?.()
   }
@@ -436,13 +442,21 @@ export class BrowserShell {
   // itself next, and rule out createCliRenderer() hanging with no real TTY
   // as a separate, more mundane explanation before assuming a mounting bug.
   _mountDoc(doc) {
+    // Leaving a page stops its sound and releases decoded audio (FR-014).
+    // Removing widgets from the screen alone does not stop the audio engine.
+    this._reconciler?.dispose()
+    this._reconciler = null
     this._clearViewport()
     this._clearConsole()
     this._sandbox?.destroy()
     this._sandbox = null
-    this._reconciler = null
 
-    this._reconciler = new Reconciler(this.renderer)
+    // Media files resolve relative to the page's own file. Pages loaded from
+    // the graph have no file path yet, so their audio shows as a plain box.
+    const media = this._media?.engine && this._currentPath
+      ? { engine: this._media.engine, load: createMediaLoader(this._currentPath) }
+      : null
+    this._reconciler = new Reconciler(this.renderer, { media })
     this._reconciler.mountDocument(doc.nodes, this._viewport)
     this._buildFocusList()
     if (this._focusables.length > 0) this._setFocus(0)

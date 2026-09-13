@@ -78,7 +78,17 @@ must be kept in sync as specced work lands.
 - Tests: `brittle`, run via `brittle-node`. `test/brittle/helpers.js` deliberately mirrors
   `hypergraph`'s own test helper conventions (temp Corestore dirs, `t.teardown`, EPERM-retry
   cleanup) — keep new tests consistent with that style, don't invent a different one.
-  `npm test` chains `test:sandbox && test:db && test:network && test:identity`.
+  `npm test` chains `test:sandbox && test:db && test:network && test:identity && test:media`.
+- **Tests that use OpenTUI need `--experimental-ffi`.** Plain `brittle-node` crashes as soon as native
+  OpenTUI code runs. In a shell: `NODE_OPTIONS=--experimental-ffi npx brittle-node <file>`. In
+  `package.json` scripts (npm runs them through `cmd` on Windows, where `NAME=value` prefixes don't
+  work): `node --experimental-ffi node_modules/brittle/brittle-node.js <files>`.
+- **In tests using OpenTUI's test renderer, a thrown error is silently lost.** `createTestRenderer()`
+  registers OpenTUI's own `uncaughtException` / `unhandledRejection` handlers, so an error thrown out of
+  a test never reaches brittle: it reports `0/0 pass` and **exits 0** — a broken test looks green, even
+  inside `npm test`. Failing *assertions* are still reported correctly. Use `rendererTest` from
+  `test/brittle/media/helpers-renderer.js` for every such test; it turns thrown errors into failures.
+  Confirmed with isolation probes while building media support.
 
 ## Git convention: branch per feature
 

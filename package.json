@@ -10,7 +10,7 @@
     "test:db": "brittle-node test/brittle/db/query-fetcher.js test/brittle/db/query-template.js test/brittle/db/sandbox-writes.js",
     "test:network": "brittle-node test/brittle/network/two-peers.js test/brittle/network/full-site-flow.js test/brittle/network/delayed-content.js test/brittle/network/connect-isready.js",
     "test:identity": "brittle-node test/brittle/identity.js",
-    "test:media": "node --experimental-ffi node_modules/brittle/brittle-node.js test/brittle/media/hypermd-media-parse.js test/brittle/media/address.js test/brittle/media/media-loader.js test/brittle/media/audio-engine.js test/brittle/media/portability.js test/brittle/media/mount.js"
+    "test:media": "node --experimental-ffi node_modules/brittle/brittle-node.js test/brittle/media/hypermd-media-parse.js test/brittle/media/address.js test/brittle/media/media-loader.js test/brittle/media/audio-engine.js test/brittle/media/portability.js test/brittle/media/mount.js test/brittle/media/audio-player-widget.js test/brittle/media/cleanup.js test/brittle/media/sandbox-boundary.js"
   },
   "keywords": ["hyperbbs", "opentui", "terminal", "p2p", "hypermd"],
   "license": "ISC",
