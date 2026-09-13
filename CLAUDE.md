@@ -41,9 +41,13 @@ at those live local checkouts.** Consequences you must know:
 2. Editing hypergraph changes HyperBBS's runtime *instantly*. There is no version bump. Conversely,
    a hypergraph change can break this repo with no warning — hypergraph is ALPHA and takes
    intentional breaking changes, logged in its `CHANGELOG.md`.
-3. **`package-lock.json` has no `hypergraph` entry at all**, so `npm ci` cannot reproduce the
-   working setup and may destroy the symlinks. Restore with `npm link` in the dependency's
-   checkout, then `npm link hypergraph` / `npm link hypermd` here.
+3. **They are declared as local folder paths** — `"hypergraph": "file:../hypergraph"` and
+   `"hypermd": "file:../HyperMD"` — so `npm install` and `npm ci` create the links themselves and
+   the lockfile records them. Both commands are safe: verified that `npm ci` recreates the links
+   and leaves the linked source untouched. The sibling folders must sit next to this repo.
+   (`github:` references were dropped because npm 12 blocks git dependencies by default.) If a
+   link ever needs manual repair, **never use `ln -s` on Windows** — it silently copies; see
+   hypergraph's `ECOSYSTEM.md`.
 4. HyperMD has **no real tests** (its `test/` files are probe scripts with zero assertions), so a
    green HyperMD run proves nothing. Cover format changes from this side.
 

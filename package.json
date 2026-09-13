@@ -15,8 +15,8 @@
   "license": "ISC",
   "dependencies": {
     "@opentui/core": "^0.4.2",
-    "hypergraph": "github:tibocub/hypergraph",
-    "hypermd": "github:tibocub/hypermd",
+    "hypergraph": "file:../hypergraph",
+    "hypermd": "file:../HyperMD",
     "corestore": "^7.0.0",
     "hyperswarm": "^4.0.0",
     "hypercore-crypto": "^3.7.0"
