@@ -252,6 +252,33 @@ test('player: no audio output shows a message and a Download button', async t =>
   t.ok(frame.includes('[ Download ]'), 'offers a download')
 })
 
+test('player: Download on audio that can\'t play here saves it and says where', async t => {
+  let downloads = 0
+  const ui = await mountPlayer(t, { onDownload: async () => { downloads++; return '/saved/song.mp3' } })
+  await ui.load({ unplayable: true })
+  t.is(downloads, 0, 'nothing is saved before the viewer presses')
+
+  const { status } = ui.box.mediaParts
+  await ui.mockMouse.click(status.x + 2, status.y)
+  await settle(ui)
+
+  t.is(downloads, 1, 'saved exactly once')
+  t.ok(ui.captureCharFrame().includes('Saved to /saved/song.mp3'), 'says where it was saved')
+})
+
+test('player: Enter on a focused player with no audio output saves the file', async t => {
+  let downloads = 0
+  const ui = await mountPlayer(t, { onDownload: async () => { downloads++; return '/saved/song.mp3' } })
+  await ui.load({ noOutput: true })
+
+  ui.box.focus()
+  ui.mockInput.pressEnter()
+  await settle(ui)
+
+  t.is(downloads, 1, 'saved exactly once')
+  t.ok(ui.captureCharFrame().includes('Saved to /saved/song.mp3'), 'says where it was saved')
+})
+
 test('player: disposeMedia() releases the player', async t => {
   const ui = await mountPlayer(t)
   const player = fakePlayer()

@@ -74,6 +74,25 @@ async function loadAudio(media, src) {
   return player ? { player } : { unplayable: true }
 }
 
+/** The file name at the end of an address, without query or fragment. */
+function fileNameOf(src) {
+  return String(src ?? '').split(/[?#]/)[0].split(/[\\/]/).filter(Boolean).pop() ?? null
+}
+
+/**
+ * Save a local media file through the app's saver (src/media/downloads.js in
+ * the shell). Resolves to the saved path; rejects when it can't be saved.
+ */
+async function saveLocal(media, node, caption) {
+  const loaded = await media.load(node.props.src)
+  if (!loaded.ok) throw new Error(loaded.reason)
+  return media.saveDownload(loaded.bytes, {
+    name: fileNameOf(node.props.src),
+    type: node.props.type ?? null,
+    caption,
+  })
+}
+
 /** A one-line row: text on the left, an optional button on the right. */
 function row(ctx, { text, fg, button }) {
   const line = new BoxRenderable(ctx, { flexDirection: 'row', width: '100%', height: 1, gap: 2 })
@@ -98,7 +117,11 @@ export function mountMedia(ctx, node, reconciler) {
   const { props } = node
   const media = reconciler?.media ?? null
   const address = classifyAddress(props.src)
-  const onDownload = media?.onDownload ? () => media.onDownload(node) : undefined
+  const caption = props.label || KIND_NAMES[node.type] || 'Media'
+  // Only content HyperBBS can actually read is offered for saving.
+  const onDownload = media?.saveDownload && media?.load && address.class === 'local'
+    ? () => saveLocal(media, node, caption)
+    : undefined
 
   if (node.type === NodeTypes.AUDIO_NODE && media?.engine && media?.load && address.class === 'local') {
     return mountAudioPlayer(ctx, node, {
@@ -106,8 +129,6 @@ export function mountMedia(ctx, node, reconciler) {
       onDownload,
     })
   }
-
-  const caption = props.label || KIND_NAMES[node.type] || 'Media'
 
   const box = new BoxRenderable(ctx, {
     id: node.id ?? undefined,
@@ -123,6 +144,17 @@ export function mountMedia(ctx, node, reconciler) {
   let primaryAction = null
   let disposed = false
 
+  // One line under the box's content for results: saved, couldn't save, not available.
+  const message = new TextRenderable(ctx, { content: '', fg: NOTICE, visible: false })
+  const showMessage = (text) => {
+    if (disposed) return
+    message.content = text
+    if (!message.visible) {
+      message.visible = true
+      box.height += 1
+    }
+  }
+
   switch (address.class) {
     case 'missing': {
       box.add(row(ctx, { text: `${caption} — this media element has no address`, fg: CALM }).line)
@@ -131,6 +163,7 @@ export function mountMedia(ctx, node, reconciler) {
     case 'swarmfs':
     case 'p2p-later': {
       box.add(row(ctx, { text: `${address.display}   Not available yet`, fg: CALM }).line)
+      primaryAction = () => showMessage('This file isn\'t available yet, so it can\'t be saved.')
       break
     }
     case 'unsupported': {
@@ -178,11 +211,24 @@ export function mountMedia(ctx, node, reconciler) {
       const { line, buttonText } = row(ctx, { text: displayType(node), button: '[ Download ]' })
       box.add(line)
       if (onDownload) {
-        primaryAction = onDownload
-        buttonText.onMouseDown = () => onDownload()
+        let saving = false
+        primaryAction = async () => {
+          if (saving) return
+          saving = true
+          try {
+            showMessage(`Saved to ${await onDownload()}`)
+          } catch {
+            showMessage('Couldn\'t save this file')
+          } finally {
+            saving = false
+          }
+        }
+        buttonText.onMouseDown = () => primaryAction()
       }
     }
   }
+
+  box.add(message)
 
   box.onKeyDown = (key) => {
     if (key?.name === 'return' || key?.name === 'space' || key?.sequence === ' ') primaryAction?.()

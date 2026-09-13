@@ -16,6 +16,7 @@ import { rendererTest as test } from './helpers-renderer.js'
 import { createTestRenderer } from '@opentui/core/testing'
 import { TextRenderable } from '@opentui/core'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parse } from 'hypermd'
 import { Reconciler } from '../../../src/reconciler.js'
@@ -28,14 +29,14 @@ const PAGE_PATH = join(FIXTURES, 'page.hmd')
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
 
-/** Mount a page with the real engine and loader, and an optional fake browser launcher. */
-async function mountPage (t, lines, { width = 110, height = 60, openInBrowser } = {}) {
+/** Mount a page with the real engine and loader, and optional fake launcher and saver. */
+async function mountPage (t, lines, { width = 110, height = 60, openInBrowser, saveDownload } = {}) {
   const setup = await createTestRenderer({ width, height })
   t.teardown(() => setup.renderer.destroy())
   const engine = createAudioEngine()
   t.teardown(() => engine.dispose())
   const reconciler = new Reconciler(setup.renderer, {
-    media: { engine, load: createMediaLoader(PAGE_PATH), openInBrowser }
+    media: { engine, load: createMediaLoader(PAGE_PATH), openInBrowser, saveDownload }
   })
   t.teardown(() => reconciler.dispose())
 
@@ -214,6 +215,84 @@ test('boxes: when no browser can be opened, the address stays visible to copy', 
 
   t.ok(frame.includes('Couldn\'t open a web browser — copy the address above.'), 'explains what to do')
   t.ok(frame.includes(WEB_ADDRESS), 'the address is still shown')
+})
+
+/** A fake saver that records what it was given and returns a made-up path. */
+function fakeSaver ({ fails = false } = {}) {
+  const calls = []
+  const save = async (bytes, details) => {
+    calls.push({ bytes, details })
+    if (fails) throw new Error('disk full')
+    return `/saved/${details.name ?? 'download'}`
+  }
+  save.calls = calls
+  return save
+}
+
+const LOCAL_PAGE = ['::image[Notes]{src=README.md}']
+
+test('boxes: pressing [ Download ] saves the exact file and says where', async t => {
+  const save = fakeSaver()
+  const ui = await mountPage(t, LOCAL_PAGE, { saveDownload: save })
+  const before = await waitForFrame(ui, ['[ Download ]'])
+  t.is(save.calls.length, 0, 'nothing is saved before the viewer presses')
+
+  const at = positionOf(before, '[ Download ]')
+  await ui.mockMouse.click(at.x + 2, at.y)
+  const frame = await waitForFrame(ui, ['Saved to'])
+
+  t.is(save.calls.length, 1, 'saved exactly once')
+  const expected = new Uint8Array(readFileSync(join(FIXTURES, 'README.md')))
+  t.alike(new Uint8Array(save.calls[0]?.bytes ?? []), expected, 'the exact bytes of the file')
+  t.is(save.calls[0]?.details.name, 'README.md', 'named after the address\'s file name')
+  t.is(save.calls[0]?.details.caption, 'Notes', 'with the caption')
+  t.ok(frame.includes('Saved to /saved/README.md'), 'says where it was saved')
+})
+
+test('boxes: Enter on a focused download box saves it too', async t => {
+  const save = fakeSaver()
+  const ui = await mountPage(t, LOCAL_PAGE, { saveDownload: save })
+  await waitForFrame(ui, ['[ Download ]'])
+
+  ui.reconciler.mediaWidgets[0].focus()
+  ui.mockInput.pressEnter()
+  const frame = await waitForFrame(ui, ['Saved to'])
+
+  t.is(save.calls.length, 1, 'saved exactly once')
+  t.ok(frame.includes('Saved to /saved/README.md'), 'says where it was saved')
+})
+
+test('boxes: a failed save says so and saves nothing else', async t => {
+  const save = fakeSaver({ fails: true })
+  const ui = await mountPage(t, LOCAL_PAGE, { saveDownload: save })
+  const before = await waitForFrame(ui, ['[ Download ]'])
+
+  const at = positionOf(before, '[ Download ]')
+  await ui.mockMouse.click(at.x + 2, at.y)
+  const frame = await waitForFrame(ui, ['Couldn\'t save this file'])
+
+  t.ok(frame.includes('Couldn\'t save this file'), 'explains the save failed')
+  t.absent(frame.includes('Saved to'), 'never claims it was saved')
+})
+
+test('boxes: swarmfs:// and hyper:// content explain they can\'t be saved yet', async t => {
+  const save = fakeSaver()
+  const ui = await mountPage(t, [
+    '::audio[Theme song]{src=swarmfs://9f2ca1b3}',
+    '',
+    '::video[Talk]{src=hyper://ab12cd34/talk.mp4}'
+  ], { saveDownload: save })
+  await waitForFrame(ui, { 'Not available yet': 2 })
+
+  for (const widget of ui.reconciler.mediaWidgets) {
+    widget.focus()
+    ui.mockInput.pressEnter()
+  }
+  const frame = await waitForFrame(ui, { 'isn\'t available yet, so it can\'t be saved': 2 })
+
+  t.is(count(frame, 'isn\'t available yet, so it can\'t be saved'), 2, 'both explain')
+  t.is(save.calls.length, 0, 'nothing was saved')
+  t.absent(frame.includes('[ Download ]'), 'no Download button on content that isn\'t available')
 })
 
 test('boxes: an element that fails to load leaves its neighbours intact', async t => {

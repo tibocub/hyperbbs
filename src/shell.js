@@ -42,6 +42,7 @@ import { resolve, dirname } from 'node:path'
 import { parse, applyStyles, resolveExternals, NodeTypes } from 'hypermd'
 import { classifyAddress } from './media/address.js'
 import { openInBrowser } from './media/open-browser.js'
+import { saveDownload } from './media/downloads.js'
 import { resolveQueries } from './query-resolver.js'
 import { createQueryFetcher, createSandboxDbCallbacks } from './db.js'
 import { createFsLoader, createMediaLoader } from './loader.js'
@@ -76,9 +77,10 @@ export class BrowserShell {
    *   :::query blocks and script db.* calls use real graph data instead of stubs
    * @param {object|null} [opts.store] - Corestore instance; required alongside
    *   graph for hyper:// navigation (connectAndLoad)
-   * @param {{ engine?: object, openInBrowser?: Function }|null} [opts.media] -
+   * @param {{ engine?: object, openInBrowser?: Function, saveDownload?: Function }|null} [opts.media] -
    *   audio engine from src/media/audio-engine.js (without it, audio shows as a
-   *   download box) and the web browser launcher (default: src/media/open-browser.js)
+   *   download box), the web browser launcher (default: src/media/open-browser.js)
+   *   and the file saver (default: src/media/downloads.js)
    */
   constructor(renderer, opts = {}) {
     // Accept either (renderer, userBindings[]) for backward compat or (renderer, opts{})
@@ -497,6 +499,7 @@ export class BrowserShell {
       engine: this._media?.engine ?? null,
       load: this._currentPath ? createMediaLoader(this._currentPath) : null,
       openInBrowser: this._media?.openInBrowser ?? openInBrowser,
+      saveDownload: this._media?.saveDownload ?? saveDownload,
     }
     this._reconciler = new Reconciler(this.renderer, { media })
     this._reconciler.mountDocument(doc.nodes, this._viewport)

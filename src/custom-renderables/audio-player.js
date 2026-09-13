@@ -146,7 +146,7 @@ export function mountAudioPlayer(ctx, node, { loadPlayer, onDownload } = {}) {
   box.onKeyDown = (key) => {
     const name = key?.name
     if (!player) {
-      if ((name === 'return' || name === 'space' || key?.sequence === ' ') && result?.noOutput) onDownload?.()
+      if ((name === 'return' || name === 'space' || key?.sequence === ' ') && (result?.noOutput || result?.unplayable)) download()
       return
     }
     if (name === 'space' || name === 'return' || key?.sequence === ' ') togglePlay()
@@ -173,7 +173,22 @@ export function mountAudioPlayer(ctx, node, { loadPlayer, onDownload } = {}) {
   }
 
   status.onMouseDown = () => {
-    if (result && (result.noOutput || result.unplayable)) onDownload?.()
+    if (result && (result.noOutput || result.unplayable)) download()
+  }
+
+  let saving = false
+  /** Save the file through the app's saver and say where it went. */
+  async function download() {
+    if (!onDownload || saving || disposed) return
+    saving = true
+    try {
+      const path = await onDownload()
+      if (!disposed && path) status.content = `Saved to ${path}`
+    } catch {
+      if (!disposed) status.content = 'Couldn\'t save this file'
+    } finally {
+      saving = false
+    }
   }
 
   function apply(loaded) {

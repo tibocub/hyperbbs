@@ -192,14 +192,14 @@ seek, change volume.
 
 **Independent test**: press Download on a local file; the saved file is identical and its location is shown.
 
-- [ ] T070 [P] [US3] Write failing test `test/brittle/media/downloads.js` for `saveDownload(bytes, { name, type, caption })` with `HYPERBBS_DOWNLOADS` set to a temporary folder: saves a byte-identical file and returns its path; saving again yields `name (1).ext` and leaves the first untouched; writes with exclusive create, so a file created between checks is not overwritten; takes the name from the address's file name, otherwise the caption plus an extension from `type` (`audio/mpeg` → `.mp3`, `audio/wav` → `.wav`, `audio/flac` → `.flac`, `video/mp4` → `.mp4`, `image/png` → `.png`, `image/jpeg` → `.jpg`, unknown → none); path separators and other unsafe characters are removed from caption-derived names
-- [ ] T071 [US3] Confirm T070's test fails
-- [ ] T072 [US3] Implement `src/media/downloads.js` using only `node:fs`, `node:os`, `node:path`; default folder is the user's `Downloads` directory
-- [ ] T073 [US3] Confirm T070's test passes, and that T024's portability test now passes too
-- [ ] T074 [P] [US3] Extend `test/brittle/media/media-box-widget.js` and `test/brittle/media/audio-player-widget.js`: pressing `[ Download ]` on local content calls the injected saver and shows `Saved to <path>`; on `swarmfs` or `p2p-later` content it explains the file is not available yet; web boxes show no Download button
-- [ ] T075 [US3] Confirm T074's new cases fail
-- [ ] T076 [US3] Wire the Download buttons in `src/custom-renderables/media-box.js` and `src/custom-renderables/audio-player.js` through `createMediaLoader` and `saveDownload`, with the saver injectable
-- [ ] T077 [US3] Confirm T074's cases pass
+- [X] T070 [P] [US3] Write failing test `test/brittle/media/downloads.js` for `saveDownload(bytes, { name, type, caption })` with `HYPERBBS_DOWNLOADS` set to a temporary folder: saves a byte-identical file and returns its path; saving again yields `name (1).ext` and leaves the first untouched; writes with exclusive create, so a file created between checks is not overwritten; takes the name from the address's file name, otherwise the caption plus an extension from `type` (`audio/mpeg` → `.mp3`, `audio/wav` → `.wav`, `audio/flac` → `.flac`, `video/mp4` → `.mp4`, `image/png` → `.png`, `image/jpeg` → `.jpg`, unknown → none); path separators and other unsafe characters are removed from caption-derived names
+- [X] T071 [US3] Confirm T070's test fails
+- [X] T072 [US3] Implement `src/media/downloads.js` using only `node:fs`, `node:os`, `node:path`; default folder is the user's `Downloads` directory
+- [X] T073 [US3] Confirm T070's test passes, and that T024's portability test now passes too
+- [X] T074 [P] [US3] Extend `test/brittle/media/media-box-widget.js` and `test/brittle/media/audio-player-widget.js`: pressing `[ Download ]` on local content calls the injected saver and shows `Saved to <path>`; on `swarmfs` or `p2p-later` content it explains the file is not available yet; web boxes show no Download button
+- [X] T075 [US3] Confirm T074's new cases fail
+- [X] T076 [US3] Wire the Download buttons in `src/custom-renderables/media-box.js` and `src/custom-renderables/audio-player.js` through `createMediaLoader` and `saveDownload`, with the saver injectable
+- [X] T077 [US3] Confirm T074's cases pass
 
 **Checkpoint**: all three stories work.
 
