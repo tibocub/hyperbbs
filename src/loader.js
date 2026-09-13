@@ -19,7 +19,8 @@
  */
 
 import { readFile } from 'node:fs/promises'
-import { dirname, resolve, isAbsolute } from 'node:path'
+import { dirname, resolve, isAbsolute, basename } from 'node:path'
+import { classifyAddress } from './media/address.js'
 
 /**
  * Build a loader function scoped to a base .hmd file's directory, so
@@ -48,4 +49,50 @@ export function createFsLoader(baseFilePath) {
 
 function isExternalUrl(src) {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(src)
+}
+
+/**
+ * Build a loader turning a media address into bytes, scoped to the page
+ * being rendered (so relative addresses resolve next to it).
+ *
+ * PORTABLE: no OpenTUI import. Never throws, and never touches the network:
+ * only `local` addresses are read from disk. Every other class is returned as
+ * a reason, so the caller can show the right box — a web address comes back
+ * as `{ ok: false, reason: 'web' }` without any request being made
+ * (specs/001-hypersite-media, FR-022 / SC-009).
+ *
+ * @param {string} baseFilePath - path to the page currently being rendered
+ * @returns {(address: unknown) => Promise<
+ *   { ok: true, bytes: Uint8Array, name: string } |
+ *   { ok: false, reason: 'missing'|'web'|'swarmfs'|'p2p-later'|'unsupported'|'not-found'|'read-failed', detail: string|null }
+ * >}
+ */
+export function createMediaLoader(baseFilePath) {
+  const baseDir = dirname(baseFilePath)
+
+  return async function mediaLoader(address) {
+    const info = classifyAddress(address)
+    if (info.class !== 'local') {
+      return { ok: false, reason: info.class, detail: info.display || null }
+    }
+
+    const path = isAbsolute(info.address) || /^[a-zA-Z]:[\\/]/.test(info.address)
+      ? info.address
+      : resolve(baseDir, info.address)
+
+    try {
+      const buf = await readFile(path)
+      return {
+        ok: true,
+        bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength),
+        name: basename(path),
+      }
+    } catch (e) {
+      return {
+        ok: false,
+        reason: e && e.code === 'ENOENT' ? 'not-found' : 'read-failed',
+        detail: e && e.message ? e.message : null,
+      }
+    }
+  }
 }

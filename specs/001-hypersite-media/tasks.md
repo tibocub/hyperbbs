@@ -37,11 +37,11 @@ failing proves nothing — this has already bitten these projects twice.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create branch `001-hypersite-media` in HyperMD: `cd /e/Code/P2P/HyperMD || exit 1`, confirm `git status --porcelain` is empty, then `git checkout -b 001-hypersite-media`
-- [ ] T002 Confirm HyperBBS is on `001-hypersite-media` with a clean tree, then run `npm test` from `E:\Code\P2P\HyperBBS` and record that the baseline passes, so later failures are clearly attributable
-- [ ] T003 Find the working command for running a brittle test that imports `@opentui/core`, which requires `--experimental-ffi`: write a throwaway test importing `Audio`, try `NODE_OPTIONS=--experimental-ffi brittle-node <file>`, and if Node refuses that flag in `NODE_OPTIONS`, try invoking brittle's runner through `node --experimental-ffi`. Record the working form in the Notes section of this file
-- [ ] T004 [P] Create tiny committed fixtures in `test/fixtures/media/` (a few KB each): `tone.wav` (0.5 s, 440 Hz, 48 kHz stereo 16-bit), `silent-middle.wav` (0.5 s tone, 1.0 s silence, 0.5 s tone), `tone.mp3`, `tone.flac`, `tone.ogg` (each converted once from `tone.wav` with ffmpeg), and `not-audio.mp3` (plain text bytes with an `.mp3` name). Add `test/fixtures/media/README.md` stating exactly how each was made
-- [ ] T005 Add a `test:media` script to `package.json` that lists each `test/brittle/media/*.js` file **explicitly** (Windows shells don't expand globs), using the command form found in T003, and chain it into `test`
+- [X] T001 Create branch `001-hypersite-media` in HyperMD: `cd /e/Code/P2P/HyperMD || exit 1`, confirm `git status --porcelain` is empty, then `git checkout -b 001-hypersite-media`
+- [X] T002 Confirm HyperBBS is on `001-hypersite-media` with a clean tree, then run `npm test` from `E:\Code\P2P\HyperBBS` and record that the baseline passes, so later failures are clearly attributable
+- [X] T003 Find the working command for running a brittle test that imports `@opentui/core`, which requires `--experimental-ffi`: write a throwaway test importing `Audio`, try `NODE_OPTIONS=--experimental-ffi brittle-node <file>`, and if Node refuses that flag in `NODE_OPTIONS`, try invoking brittle's runner through `node --experimental-ffi`. Record the working form in the Notes section of this file
+- [X] T004 [P] Create tiny committed fixtures in `test/fixtures/media/` (a few KB each): `tone.wav` (0.5 s, 440 Hz, 48 kHz stereo 16-bit), `silent-middle.wav` (0.5 s tone, 1.0 s silence, 0.5 s tone), `tone.mp3`, `tone.flac`, `tone.ogg` (each converted once from `tone.wav` with ffmpeg), and `not-audio.mp3` (plain text bytes with an `.mp3` name). Add `test/fixtures/media/README.md` stating exactly how each was made
+- [X] T005 Add a `test:media` script to `package.json` that lists each `test/brittle/media/*.js` file **explicitly** (Windows shells don't expand globs), using the command form found in T003, and chain it into `test`
 
 ---
 
@@ -53,43 +53,43 @@ silently skipping it.
 
 ### HyperMD media nodes
 
-- [ ] T006 [P] Write failing test `test/brittle/media/hypermd-media-parse.js` covering `contracts/hypermd-media-nodes.md`: `::audio`, `::video`, `::image`, `::img` produce `AudioNode`, `VideoNode`, `ImageNode`, `ImageNode`; props `src`, `label`, `type`, `origin` ("directive" or "markdown-image"), `title`; `src=12345` stays the string `"12345"`; a media directive without `src` yields a node with `error: 'missing-src'`; `![alt](src "title")` yields an `ImageNode` **lifted out of its paragraph**, with text before and after kept as separate paragraphs and empty paragraphs dropped; an image inside a link stays an inline `ImageNode`; `[text](song.mp3)` stays a `Link`
-- [ ] T007 Run T006's test and confirm it fails for the expected reasons (unknown node types, images dropped). Record the output
-- [ ] T008 In `E:\Code\P2P\HyperMD\src\nodes.js` add `AUDIO_NODE = 'AudioNode'`, `VIDEO_NODE = 'VideoNode'`, `IMAGE_NODE = 'ImageNode'`; add `audio`, `video`, `image`, `img` to `DIRECTIVE_MAP`; remove the duplicated leaf-directive block already in that map; export the three constants from `E:\Code\P2P\HyperMD\src\index.js`
-- [ ] T009 In `E:\Code\P2P\HyperMD\src\transformer.js`: handle media leaf directives by reading `src` from the **raw** `node.attributes` as a string (never through `parseAttributes`' number coercion), caption from `extractTextContent`, `error: 'missing-src'` when absent, `origin: 'directive'`; add `case 'image'` producing an `ImageNode` with `origin: 'markdown-image'`; make `transformParagraph` split a paragraph at each direct image child; flatten nested arrays in both `transform()` and `transformChildren()`
-- [ ] T010 Re-run T006's test until it passes, then run the full HyperBBS `npm test` to confirm existing suites (notably `test/brittle/sandbox/resolver.js`) are unaffected
+- [X] T006 [P] Write failing test `test/brittle/media/hypermd-media-parse.js` covering `contracts/hypermd-media-nodes.md`: `::audio`, `::video`, `::image`, `::img` produce `AudioNode`, `VideoNode`, `ImageNode`, `ImageNode`; props `src`, `label`, `type`, `origin` ("directive" or "markdown-image"), `title`; `src=12345` stays the string `"12345"`; a media directive without `src` yields a node with `error: 'missing-src'`; `![alt](src "title")` yields an `ImageNode` **lifted out of its paragraph**, with text before and after kept as separate paragraphs and empty paragraphs dropped; an image inside a link stays an inline `ImageNode`; `[text](song.mp3)` stays a `Link`
+- [X] T007 Run T006's test and confirm it fails for the expected reasons (unknown node types, images dropped). Record the output
+- [X] T008 In `E:\Code\P2P\HyperMD\src\nodes.js` add `AUDIO_NODE = 'AudioNode'`, `VIDEO_NODE = 'VideoNode'`, `IMAGE_NODE = 'ImageNode'`; add `audio`, `video`, `image`, `img` to `DIRECTIVE_MAP`; remove the duplicated leaf-directive block already in that map; export the three constants from `E:\Code\P2P\HyperMD\src\index.js`
+- [X] T009 In `E:\Code\P2P\HyperMD\src\transformer.js`: handle media leaf directives by reading `src` from the **raw** `node.attributes` as a string (never through `parseAttributes`' number coercion), caption from `extractTextContent`, `error: 'missing-src'` when absent, `origin: 'directive'`; add `case 'image'` producing an `ImageNode` with `origin: 'markdown-image'`; make `transformParagraph` split a paragraph at each direct image child; flatten nested arrays in both `transform()` and `transformChildren()`
+- [X] T010 Re-run T006's test until it passes, then run the full HyperBBS `npm test` to confirm existing suites (notably `test/brittle/sandbox/resolver.js`) are unaffected
 - [ ] T011 Commit the HyperMD changes on HyperMD's `001-hypersite-media` branch
 
 ### Address classification
 
-- [ ] T012 [P] Write failing test `test/brittle/media/address.js` for `classifyAddress(src)` using the table in `data-model.md` §2: `song.mp3`, `./a/b.flac`, `C:\music\a.mp3` → `local` (**a drive letter must not read as a scheme**); `https://…`, `http://…` → `web`; `swarmfs://…` → `swarmfs`; `hyper:`, `hypergraph:`, `hyperdrive:`, `hyperblobs:` → `p2p-later`; `ftp://…` → `unsupported` with `scheme: 'ftp'`; `null` and `''` → `missing`. Result shape `{ class, scheme, address, display }`, with `display` the full address
-- [ ] T013 Confirm T012's test fails (module missing)
-- [ ] T014 Implement `src/media/address.js` exporting `classifyAddress` — pure, no I/O, no OpenTUI; check Windows drive paths before parsing a scheme
-- [ ] T015 Confirm T012's test passes
+- [X] T012 [P] Write failing test `test/brittle/media/address.js` for `classifyAddress(src)` using the table in `data-model.md` §2: `song.mp3`, `./a/b.flac`, `C:\music\a.mp3` → `local` (**a drive letter must not read as a scheme**); `https://…`, `http://…` → `web`; `swarmfs://…` → `swarmfs`; `hyper:`, `hypergraph:`, `hyperdrive:`, `hyperblobs:` → `p2p-later`; `ftp://…` → `unsupported` with `scheme: 'ftp'`; `null` and `''` → `missing`. Result shape `{ class, scheme, address, display }`, with `display` the full address
+- [X] T013 Confirm T012's test fails (module missing)
+- [X] T014 Implement `src/media/address.js` exporting `classifyAddress` — pure, no I/O, no OpenTUI; check Windows drive paths before parsing a scheme
+- [X] T015 Confirm T012's test passes
 
 ### Loading local bytes
 
-- [ ] T016 [P] Write failing test `test/brittle/media/media-loader.js` for `createMediaLoader(baseFilePath)`: relative and absolute local fixture paths return `{ ok: true, bytes, name }` with byte-identical content; a missing file returns `{ ok: false, reason: 'not-found' }`; `web`, `swarmfs`, `p2p-later`, `unsupported` and `missing` return their reason **without touching the filesystem or network**; it never throws
-- [ ] T017 Confirm T016's test fails
-- [ ] T018 Add `createMediaLoader` to `src/loader.js`, built on `classifyAddress`, with no OpenTUI import
-- [ ] T019 Confirm T016's test passes
+- [X] T016 [P] Write failing test `test/brittle/media/media-loader.js` for `createMediaLoader(baseFilePath)`: relative and absolute local fixture paths return `{ ok: true, bytes, name }` with byte-identical content; a missing file returns `{ ok: false, reason: 'not-found' }`; `web`, `swarmfs`, `p2p-later`, `unsupported` and `missing` return their reason **without touching the filesystem or network**; it never throws
+- [X] T017 Confirm T016's test fails
+- [X] T018 Add `createMediaLoader` to `src/loader.js`, built on `classifyAddress`, with no OpenTUI import
+- [X] T019 Confirm T016's test passes
 
 ### Can these bytes be played?
 
-- [ ] T020 [P] Write failing test `test/brittle/media/audio-engine.js` (first part) for `createAudioEngine({ createAudio })`: `probe(bytes)` returns `{ playable: true }` for `tone.wav`, `tone.mp3`, `tone.flac` and `{ playable: false }` for `tone.ogg` and `not-audio.mp3`; never throws; an injected `createAudio` that fails to start the playback engine yields `{ noOutput: true }`. Uses only the silent decoder
-- [ ] T021 Confirm T020's test fails
-- [ ] T022 Implement the skeleton of `src/media/audio-engine.js`: a lazily created decoder engine (`Audio.create({ autoStart: false, sampleRate: 48000, playbackChannels: 2 })` then `startMixer()`), a lazily created playback engine (`autoStart: true`), an injectable `createAudio` factory, and `probe()`; treat engine code −4 from `stopVoice` as normal
-- [ ] T023 Confirm T020's test passes
+- [X] T020 [P] Write failing test `test/brittle/media/audio-engine.js` (first part) for `createAudioEngine({ createAudio })`: `probe(bytes)` returns `{ playable: true }` for `tone.wav`, `tone.mp3`, `tone.flac` and `{ playable: false }` for `tone.ogg` and `not-audio.mp3`; never throws; an injected `createAudio` that fails to start the playback engine yields `{ noOutput: true }`. Uses only the silent decoder
+- [X] T021 Confirm T020's test fails
+- [X] T022 Implement the skeleton of `src/media/audio-engine.js`: a lazily created decoder engine (`Audio.create({ autoStart: false, sampleRate: 48000, playbackChannels: 2 })` then `startMixer()`), a lazily created playback engine (`autoStart: true`), an injectable `createAudio` factory, and `probe()`; treat engine code −4 from `stopVoice` as normal
+- [X] T023 Confirm T020's test passes
 
 ### Mounting media nodes visibly
 
-- [ ] T024 [P] Write failing test `test/brittle/media/portability.js`: every `.js` file under `E:\Code\P2P\HyperMD\src\`, plus `src/loader.js`, `src/media/address.js`, `src/media/downloads.js` and `src/media/open-browser.js`, exists and contains no `@opentui/core` import. A missing file counts as a failure
-- [ ] T025 Confirm T024's test fails (downloads and open-browser don't exist yet — it will pass after US2 and US3)
-- [ ] T026 [P] Write failing test `test/brittle/media/mount.js` using `createTestRenderer` from `@opentui/core/testing`: a page containing `::audio`, `::video`, `::image` and a markdown image, mounted through `Reconciler`, shows every caption in `captureCharFrame()`; `Reconciler.prototype.dispose` exists and calls `disposeMedia()` on every mounted media widget; no media mount calls `reconciler.emit`
-- [ ] T027 Confirm T026's test fails (media nodes are silently skipped today)
-- [ ] T028 Map `AudioNode`, `VideoNode`, `ImageNode` to `{ custom: 'media' }` in `src/node-map.js`; register a `media` mounter in `src/reconciler.js` pointing at `mountMedia` exported by `src/custom-renderables/media-box.js` (initially: caption plus the classified address); make the reconciler keep a list of media widgets and add `dispose()`
-- [ ] T029 Confirm T026's test passes
-- [ ] T030 [P] Create test helper `test/brittle/media/helpers-network.js` exporting `guardNetwork(t)`: replaces `http.request`, `https.request`, `net.connect` and `globalThis.fetch` with functions that record their arguments and throw, restores them in `t.teardown`, and returns the recorded calls
+- [X] T024 [P] Write failing test `test/brittle/media/portability.js`: every `.js` file under `E:\Code\P2P\HyperMD\src\`, plus `src/loader.js`, `src/media/address.js`, `src/media/downloads.js` and `src/media/open-browser.js`, exists and contains no `@opentui/core` import. A missing file counts as a failure
+- [X] T025 Confirm T024's test fails (downloads and open-browser don't exist yet — it will pass after US2 and US3)
+- [X] T026 [P] Write failing test `test/brittle/media/mount.js` using `createTestRenderer` from `@opentui/core/testing`: a page containing `::audio`, `::video`, `::image` and a markdown image, mounted through `Reconciler`, shows every caption in `captureCharFrame()`; `Reconciler.prototype.dispose` exists and calls `disposeMedia()` on every mounted media widget; no media mount calls `reconciler.emit`
+- [X] T027 Confirm T026's test fails (media nodes are silently skipped today)
+- [X] T028 Map `AudioNode`, `VideoNode`, `ImageNode` to `{ custom: 'media' }` in `src/node-map.js`; register a `media` mounter in `src/reconciler.js` pointing at `mountMedia` exported by `src/custom-renderables/media-box.js` (initially: caption plus the classified address); make the reconciler keep a list of media widgets and add `dispose()`
+- [X] T029 Confirm T026's test passes
+- [X] T030 [P] Create test helper `test/brittle/media/helpers-network.js` exporting `guardNetwork(t)`: replaces `http.request`, `https.request`, `net.connect` and `globalThis.fetch` with functions that record their arguments and throw, restores them in `t.teardown`, and returns the recorded calls
 
 **Checkpoint**: every media node appears on screen, and the pieces each story builds on exist.
 
@@ -128,7 +128,7 @@ seek, change volume.
 
 - [ ] T043 [P] [US1] Write failing test `test/brittle/media/sandbox-boundary.js`: a page with `::audio[Song]{id=song src=…/tone.wav}` and a `:::script` that registers `hypersite.getElementById('song').on('press', …)` and calls `setText` on it; pressing play and Download never reaches the script, and the element's text is unchanged
 - [ ] T044 [US1] Run T043's test. If it **already passes**, prove it exercises the press path by temporarily making the player call `reconciler.emit('press', node)` and confirming the test then fails; revert, and record both results
-- [ ] T045 [US1] In `src/sandbox/host.js`, ignore text and data updates aimed at `AudioNode`, `VideoNode` or `ImageNode` elements
+- [ ] T045 [US1] In `src/patcher.js` (where page-script `setText`/`setData` are actually applied — not `src/sandbox/host.js` as first assumed), ignore text and data updates aimed at `AudioNode`, `VideoNode` or `ImageNode` elements
 - [ ] T046 [US1] Confirm T043's test passes
 
 ### Verification — memory (research R6)
@@ -271,7 +271,7 @@ mount) and play audio (US1).
 
 ## Notes
 
-- **Command for tests importing OpenTUI**: _fill in from T003._
+- **Command for tests importing OpenTUI** (found in T003): plain `brittle-node` **crashes** as soon as OpenTUI native code runs (audio engine, test renderer). In a shell, use `NODE_OPTIONS=--experimental-ffi npx brittle-node <file>`. In `package.json` scripts, which npm runs through `cmd` on Windows where `NAME=value` prefixes do not work, use `node --experimental-ffi node_modules/brittle/brittle-node.js <files>`.
 - Commit after each logical group. HyperMD changes are committed in HyperMD; HyperBBS changes in
   HyperBBS.
 - If a test passes before its implementation exists, stop: the test is not exercising what it claims.

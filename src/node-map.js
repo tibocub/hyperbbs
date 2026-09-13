@@ -227,6 +227,13 @@ export const NODE_MAP = {
   [NodeTypes.DIVIDER_NODE]:      { custom: 'divider' },
   [NodeTypes.LIST]:              { custom: 'list' },
 
+  // Media — every AudioNode/VideoNode/ImageNode gets a visible widget, never
+  // silently skipped. See custom-renderables/media-box.js and
+  // specs/001-hypersite-media/contracts/media-ui.md.
+  [NodeTypes.AUDIO_NODE]:        { custom: 'media' },
+  [NodeTypes.VIDEO_NODE]:        { custom: 'media' },
+  [NodeTypes.IMAGE_NODE]:        { custom: 'media' },
+
   // Inline/text-only nodes are flattened into their parent TextRenderable's
   // content rather than mounted as standalone Renderables — see inline-text.js
   // for TEXT, STRONG, EMPHASIS, INLINE_CODE, LINK, COLOR_SPAN, BREAK.

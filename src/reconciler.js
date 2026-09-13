@@ -29,6 +29,7 @@ import { mountMarquee, patchMarquee } from './custom-renderables/marquee.js'
 import { mountSelect, patchSelect } from './custom-renderables/select.js'
 import { mountDivider, patchDivider } from './custom-renderables/divider.js'
 import { mountList } from './custom-renderables/list.js'
+import { mountMedia } from './custom-renderables/media-box.js'
 
 const CUSTOM_MOUNTERS = {
   button: { mount: mountButton, patch: patchButton },
@@ -36,6 +37,8 @@ const CUSTOM_MOUNTERS = {
   select: { mount: mountSelect, patch: patchSelect },
   divider: { mount: mountDivider, patch: patchDivider },
   list: { mount: mountList, patch: null },
+  // Media widgets never emit to page scripts (specs/001-hypersite-media, FR-021).
+  media: { mount: mountMedia, patch: null },
 }
 
 // HyperDOM node types whose children are inline text, flattened into a
@@ -72,6 +75,13 @@ export class Reconciler extends EventEmitter {
     this.ctx = ctx
     /** @type {Map<string, object>} id -> HyperDOM node, for getElementById */
     this.byId = new Map()
+    /**
+     * Mounted media widgets. They can hold sound playing in the audio engine
+     * and decoded audio in memory, which removing a renderable does not
+     * release — so they're tracked for dispose().
+     * @type {import('@opentui/core').Renderable[]}
+     */
+    this.mediaWidgets = []
   }
 
   /**
@@ -141,6 +151,7 @@ export class Reconciler extends EventEmitter {
     if (mapping.custom) {
       const { mount } = CUSTOM_MOUNTERS[mapping.custom]
       renderable = mount(this.ctx, node, this)
+      if (mapping.custom === 'media' && renderable) this.mediaWidgets.push(renderable)
     } else {
       const { ctor, mapProps } = mapping
       // Headings/Paragraphs overridden to a flat-text renderer (e.g.
@@ -226,6 +237,28 @@ export class Reconciler extends EventEmitter {
    */
   getElementById(id) {
     return this.byId.get(id) ?? null
+  }
+
+  /**
+   * Release everything mounted media widgets hold: stop their sound and drop
+   * decoded audio. Call before mounting a new page and when HyperBBS closes —
+   * removing renderables from the screen does not stop sound already playing
+   * in the audio engine (specs/001-hypersite-media, FR-014).
+   *
+   * One widget failing to clean up never stops the others from cleaning up.
+   */
+  dispose() {
+    const widgets = this.mediaWidgets
+    this.mediaWidgets = []
+    for (const widget of widgets) {
+      try {
+        widget.disposeMedia?.()
+      } catch (e) {
+        if (process.env.HYPERBBS_DEBUG) {
+          console.warn(`[hyperbbs] media widget cleanup failed: ${e.message}`)
+        }
+      }
+    }
   }
 
   /**
