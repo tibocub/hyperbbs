@@ -1,0 +1,55 @@
+# Media in hypersites
+
+Every media state HyperBBS knows how to show, on one page
+(`specs/001-hypersite-media/quickstart.md`, Scenario 4).
+
+Run it with speakers on:
+`npm run render -- examples/media.hmd`
+
+## Playable audio
+
+Press **Space** or **Enter** to play and pause, **←/→** to seek 5 seconds,
+**↑/↓** to change the volume, or click `>`, the bar, and `▮`.
+Starting one player pauses the other.
+
+::audio[Tone (WAV)]{src=../test/fixtures/media/tone.wav}
+
+::audio[Tone with a silent middle (2 seconds)]{src=../test/fixtures/media/silent-middle.wav}
+
+::audio[Tone (MP3)]{src=../test/fixtures/media/tone.mp3}
+
+::audio[Tone (FLAC)]{src=../test/fixtures/media/tone.flac}
+
+## Can't be played here — download instead
+
+::audio[An OGG file]{src=../test/fixtures/media/tone.ogg}
+
+::audio[Claims to be audio, isn't]{src=../test/fixtures/media/not-audio.mp3}
+
+::video[A video]{src=../test/fixtures/media/tone.flac type=video/mp4}
+
+::image[An image]{src=../test/fixtures/media/README.md type=image/png}
+
+A markdown image, lifted out of its paragraph: ![A markdown image](../test/fixtures/media/README.md)
+
+## Not available yet
+
+::audio[Theme song on SwarmFS]{src=swarmfs://9f2ca1b3}
+
+::video[A talk on another hypersite]{src=hyper://ab12cd34/talk.mp4}
+
+## Web addresses — never fetched
+
+::audio[Podcast episode]{src=https://example.com/episodes/42.mp3}
+
+Plain links stay links: [example.com](https://example.com).
+
+## Problems, shown instead of hidden
+
+::audio[Old FTP file]{src=ftp://files.example/a.mp3}
+
+::audio[No address given]
+
+::audio[A file that doesn't exist]{src=../test/fixtures/media/does-not-exist.wav}
+
+An image nested in a link stays inline: [![Logo](../test/fixtures/media/README.md)](https://example.com)

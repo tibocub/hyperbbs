@@ -207,12 +207,12 @@ seek, change volume.
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T078 [P] Create `examples/media.hmd` covering every state from `quickstart.md` Scenario 4, pointing at `test/fixtures/media/`
-- [ ] T079 [P] Update `README.md` in the same change: the HyperMD format section (media directives, markdown images, how web addresses behave), the portability boundary section (portable: `src/media/address.js`, `downloads.js`, `open-browser.js`; terminal-specific: `src/media/audio-engine.js`, `src/custom-renderables/audio-player.js`, `media-box.js`), and the Status checklist (audio player and media boxes built; images and video in the terminal still future)
-- [ ] T080 [P] Update `E:\Code\P2P\HyperMD\CLAUDE.md`: the three media node types, and that their parsing tests live in `E:\Code\P2P\HyperBBS\test\brittle\media\hypermd-media-parse.js`; commit on HyperMD's branch
-- [ ] T081 Run the full `npm test` in `E:\Code\P2P\HyperBBS` — everything green
+- [X] T078 [P] Create `examples/media.hmd` covering every state from `quickstart.md` Scenario 4, pointing at `test/fixtures/media/`
+- [X] T079 [P] Update `README.md` in the same change: the HyperMD format section (media directives, markdown images, how web addresses behave), the portability boundary section (portable: `src/media/address.js`, `downloads.js`, `open-browser.js`; terminal-specific: `src/media/audio-engine.js`, `src/custom-renderables/audio-player.js`, `media-box.js`), and the Status checklist (audio player and media boxes built; images and video in the terminal still future)
+- [X] T080 [P] Update `E:\Code\P2P\HyperMD\CLAUDE.md`: the three media node types, and that their parsing tests live in `E:\Code\P2P\HyperBBS\test\brittle\media\hypermd-media-parse.js`; commit on HyperMD's branch
+- [X] T081 Run the full `npm test` in `E:\Code\P2P\HyperBBS` — everything green
 - [ ] T082 Manual check with speakers: `npm run render -- examples/media.hmd`; play, pause, seek, volume, one sound at a time, page change stops sound. Record the result
-- [ ] T083 Confirm no new npm dependency: compare `dependencies` in `package.json` against `master` in HyperBBS and HyperMD
+- [X] T083 Confirm no new npm dependency: compare `dependencies` in `package.json` against `master` in HyperBBS and HyperMD
 - [ ] T084 Walk `quickstart.md`'s Definition of Done and tick every item, including that each new test was seen failing first
 - [ ] T085 Commit HyperBBS's changes on `001-hypersite-media`. Then merge **both** feature branches back to `master` — HyperMD's and HyperBBS's — since HyperBBS depends on HyperMD's new node types
 

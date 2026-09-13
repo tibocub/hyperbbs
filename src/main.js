@@ -19,6 +19,7 @@ import { createRequire } from 'node:module'
 import { BrowserShell } from './shell.js'
 import { parseHyperAddress } from './network.js'
 import { loadOrCreateDeviceKeyPair } from './identity.js'
+import { createAudioEngine } from './media/audio-engine.js'
 
 const require = createRequire(import.meta.url)
 
@@ -58,7 +59,15 @@ async function main () {
   }
 
   const renderer = await createCliRenderer({ exitOnCtrlC: true })
-  const shell    = new BrowserShell(renderer, { graph, store })
+  // Without an engine, every audio element would show as a download box.
+  const engine   = createAudioEngine()
+  const shell    = new BrowserShell(renderer, { graph, store, media: { engine } })
+
+  // Closing HyperBBS stops any sound and releases decoded audio (FR-014).
+  process.once('exit', () => {
+    try { shell.destroy() } catch {}
+    try { engine.dispose() } catch {}
+  })
 
   const topicHex = parseHyperAddress(address)
   if (topicHex) {

@@ -187,6 +187,9 @@ await loadPosts()
 | `ColorSpan`      | `:color[text]{fg=teal}` | Inline colored text                                              |
 | `ScriptBlock`    | `:::script`             | Sandboxed JS, executed at mount                                  |
 | `StyleBlock`     | `:::style`              | JSON prop overrides by id or type selector                       |
+| `AudioNode`      | `::audio[caption]{src=…}` | Audio: a text-drawn player, or a box when it can't play here   |
+| `VideoNode`      | `::video[caption]{src=…}` | Video: a download box for now                                  |
+| `ImageNode`      | `::image[…]`, `::img[…]`, `![alt](src)` | Image: a download box for now                    |
 
 ### Style system
 
@@ -201,6 +204,33 @@ Styles are a thin JSON config layer mapping OpenTUI component props, applied by 
 }
 :::
 ```
+
+### Media
+
+```md
+::audio[Theme song]{src=music/theme.mp3}
+::video[Trailer]{src=clips/trailer.mp4 type=video/mp4}
+::image[Logo]{src=logo.png}
+![A photo](photos/sea.jpg)
+```
+
+- **Audio** in WAV, MP3 or FLAC gets a player: `>` / `||`, a `---O---` progress bar, elapsed and total
+  time, and a volume control. Space/Enter plays and pauses, ←/→ seek 5 s, ↑/↓ change the volume.
+  Nothing plays until the viewer presses play, only one sound plays at a time, and leaving the page
+  stops it. Files longer than 5 minutes play without seeking.
+- **Video, images, and audio that can't play here** (OGG, anything the engine refuses, or no audio
+  output) get a box with the file type and `[ Download ]`. Downloads go to your `Downloads` folder
+  (or `HYPERBBS_DOWNLOADS`) and never overwrite an existing file.
+- **`swarmfs://` and other P2P addresses** show "Not available yet" — not an error.
+- **Web addresses (`http://`, `https://`) are never fetched.** HyperBBS shows the full address and an
+  `[ Open in web browser ]` button that hands it to your own browser. Plain links in text are drawn as
+  terminal hyperlinks, which terminals that support them let you open directly. Typing a web address
+  in the address bar shows the same box.
+- **Other schemes** name the unsupported scheme; **a missing `src`** says so. A broken element never
+  affects the rest of the page.
+- Page scripts can't see or control media.
+
+Try every case: `npm run render -- examples/media.hmd`. Design: `specs/001-hypersite-media/`.
 
 ---
 
@@ -257,8 +287,14 @@ Completely portable (zero OpenTUI imports, works in any runtime):
 - hypermd — the entire package: parser, transformer, nodes, styles, resolver, external loading
 - src/sandbox/protocol.js, snapshot.js, harness.js — the scripting sandbox and its protocol
 - src/loader.js — the file/Hypergraph resolver
+- src/media/address.js — classifies media addresses (local, web, swarmfs, …)
+- src/media/downloads.js — saves media files without ever overwriting
+- src/media/open-browser.js — hands web addresses to the system's browser
 
 TUI-specific (OpenTUI imports, would need a parallel web implementation):
+- src/media/audio-engine.js — decoding and playback through OpenTUI's audio engine
+- src/custom-renderables/audio-player.js — the text-drawn audio player
+- src/custom-renderables/media-box.js — download, not available yet, web and notice boxes
 - src/reconciler.js — mounts HyperDOM into OpenTUI Renderables
 - src/node-map.js — maps HyperDOM node types to OpenTUI constructors
 - src/inline-text.js — builds OpenTUI TextChunk arrays from inline nodes
@@ -297,6 +333,10 @@ is OpenTUI mounting; see the INVESTIGATION NOTE above `_mountDoc` in `src/shell.
           (`test/brittle/db/sandbox-writes.js`)
     - [ ] console.log/warn/error — relayed to stderr without corrupting the TUI
 - [x] `db` primitive API — `src/db.js`, covered by `test/brittle/db/`
+- [x] Media in hypersites — audio player (WAV/MP3/FLAC) and media boxes (download, not available
+      yet, web address, unsupported, missing), covered by `test/brittle/media/`
+    - [ ] images and video shown inside the terminal, or opened in an external player — future
+    - [ ] fetching `swarmfs://` and other P2P media — waits on SwarmFS as a library
 - [ ] TUI Browser shell
     - [x] scroll bar
     - [ ] address bar
