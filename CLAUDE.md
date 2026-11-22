@@ -23,21 +23,20 @@ this project has already been burned by that once (see `src/db.js`'s header comm
 
 ## Wider ecosystem — read this before any cross-project work
 
-HyperBBS is one of five sibling P2P projects under `E:\Code\P2P\`, and it is the **most
-dependent** of them. **Canonical map:
-[`E:\Code\P2P\hypergraph\ECOSYSTEM.md`](../hypergraph/ECOSYSTEM.md).**
+HyperBBS is one of the sibling P2P projects checked out side by side, and it is the **most
+dependent** of them. **Canonical map: [`../hypergraph/ECOSYSTEM.md`](../hypergraph/ECOSYSTEM.md).**
 
-- **hypergraph** (`E:\Code\P2P\hypergraph`) — P2P graph database. The hub. Provides data,
+- **hypergraph** (`../hypergraph`) — P2P graph database. The hub. Provides data,
   identity, permissions, replication.
-- **HyperMD** (`E:\Code\P2P\HyperMD`) — the `.hmd` document format/parser.
-- **hyperDNS** (`E:\Code\P2P\hyperDNS`) — federated naming; not yet integrated here.
-- **SwarmFS** (`E:\Code\P2P\SwarmFS`) — bulk file transfer; paused, unrelated for now.
+- **HyperMD** (`../HyperMD`) — the `.hmd` document format/parser.
+- **hyperDNS** (`../hyperDNS`) — federated naming; not yet integrated here.
+- **SwarmFS** (`../SwarmFS`) — bulk file transfer; paused, unrelated for now.
 
 **Untill shipped on npm, both `hypergraph` and `hypermd` are symlinks in `node_modules/` pointing
 at those live local checkouts.** Consequences you must know:
 
-1. Their source is on this machine — when Principle IV says verify hypergraph's behavior
-   empirically, read `E:\Code\P2P\hypergraph\src\` directly and use the `bin/scratch-*.js` probes.
+1. Their source is right next to this repo — when Principle IV says verify hypergraph's behavior
+   empirically, read `../hypergraph/src/` directly and use the `bin/scratch-*.js` probes.
 2. Editing hypergraph changes HyperBBS's runtime *instantly*. There is no version bump. Conversely,
    a hypergraph change can break this repo with no warning — hypergraph is ALPHA and takes
    intentional breaking changes, logged in its `CHANGELOG.md`.
